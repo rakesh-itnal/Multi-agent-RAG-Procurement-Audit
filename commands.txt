@@ -1,0 +1,97 @@
+git --version
+
+curl -LsSf https://astral.sh/uv/install.sh | sh
+brew install uv
+
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+
+uv python install 3.12
+
+mkdir meridian-ai
+cd meridian-ai
+uv init --python 3.12
+
+
+
+git clone https://github.com/mayank953/meridian-ai-learner.git ../meridian-reference
+cp ../meridian-reference/requirements.txt .
+cp ../meridian-reference/requirements-dev.txt .
+cp ../meridian-reference/.env.example .
+cp -R ../meridian-reference/sample_docs .
+rm main.py
+
+
+uv add -r requirements.txt
+uv add --dev pytest==8.4.2 httpx==0.28.1
+
+
+
+uv run python -c "import sys, fastapi, langchain; print(sys.version.split()[0], fastapi.__version__, langchain.__version__)"
+
+
+
+
+
+
+
+
+mkdir -p backend/{api,rag,agent,config,logger,exceptions,tests}
+touch backend/{api,rag,agent,config,logger,exceptions}/__init__.py
+
+
+
+
+
+
+
+
+
+cp ../meridian-reference/backend/config/settings.py backend/config/settings.py
+
+
+
+
+
+uv run python -c "from config.settings import settings; 
+from langchain_google_genai import ChatGoogleGenerativeAI as G; 
+print(G(model=settings.llm_model_name, google_api_key=settings.GOOGLE_API_KEY).invoke('Reply with exactly: hello').text)"
+
+
+#there are 2 ways of running the project the first one is mentioned below.
+##command for running the Backend
+uv run uvicorn api.main:app --app-dir backend --reload --host 127.0.0.1 --port 8081
+
+##command for running the frontend along with the backend is running in the other terminal
+VITE_API_URL=http://localhost:8081 npm run dev -- --host 127.0.0.1 --port 3000
+
+
+#The second way to start the project is the below version\
+##cd frontend
+##npm run build
+##cd ..
+##uv run uvicorn api.main:app --app-dir backend --port 8081
+
+
+##to start the project when you download the folder and open the folder to start the execution run the following commands one after the other
+# 1. Start Docker Desktop
+systemctl --user start docker-desktop
+
+# 2. Select Docker Desktop
+docker context use desktop-linux
+
+# 3. Start your existing container
+docker start meridian
+
+# 4. Check container
+docker ps
+
+# 5. Check backend
+curl http://localhost:8081/api/health
+
+# 6. to start the frontend first move into the frontend.
+cd frontend
+
+# 7. Then run the below command to start the working frontend that is actually connected to the backend and is in the working condition
+VITE_API_URL=http://localhost:8081 npm run dev -- --host 127.0.0.1 --port 3000
+
+

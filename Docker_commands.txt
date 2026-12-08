@@ -1,0 +1,14 @@
+clone the repo of my project fromt he git hub
+# then add your GOOGLE_API_KEY, no quote marks
+docker build -t meridian-ai .
+docker images meridian-ai
+
+
+
+docker run -d --name meridian -p 8081:8080 --env-file .env meridian-ai
+docker ps   # verify the container
+docker logs meridian
+curl http://localhost:8081/api/health
+
+#Stop and remove only the incorrectly configured Meridian container
+docker rm -f meridian
