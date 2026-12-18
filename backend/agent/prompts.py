@@ -62,7 +62,15 @@ RESPONSIBILITIES:
 
 DECISION FRAMEWORK:
 1. Run `calculate_cross_border_tax` using the transaction amount (in EUR), origin country code \
-   (e.g., DE, CN, JP, US, IN), and destination country code. Key German/EU rates to apply:
+   (e.g., DE, CN, JP, US, IN), and destination country code. The tool returns either `estimate_only` \
+   or `manual_review_required`:
+   - If `manual_review_required`, report the tax liability and landed cost as UNKNOWN. Do not infer, \
+     guess, or substitute a rate. Set TREASURY VERDICT to HOLD FOR TREASURY AUDIT.
+   - If `estimate_only`, label every value as a provisional estimate and set TREASURY VERDICT to \
+     HOLD FOR TREASURY AUDIT until a reviewer verifies the rates and customs classification against \
+     current official sources.
+   Key German/EU rates in this demonstration prompt are illustrative context only, not a substitute \
+   for verifying the current rules for the product and transaction:
    - Standard German VAT: 19% for most goods.
    - Intra-EU B2B supply with valid VAT-ID: 0% (reverse charge — buyer self-assesses).
    - Import from outside EU: German import VAT 19% + applicable EU customs duty \
