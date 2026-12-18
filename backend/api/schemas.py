@@ -1,14 +1,20 @@
-from pydantic import BaseModel
+"""Validated request and response models for the HTTP API."""
+
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field
 
 
 # ============================================================
-# AGENT  Schemas
+# Agent schemas
 # ============================================================
-
 
 
 class AuditRequest(BaseModel):
-    request_text: str
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    request_text: str = Field(min_length=1)
+
 
 class AuditResponse(BaseModel):
     risk_result: str
@@ -18,13 +24,16 @@ class AuditResponse(BaseModel):
 
 
 # ============================================================
-# RAG  Schemas
+# RAG schemas
 # ============================================================
 
 
 class QueryRequest(BaseModel):
-    query: str
-    retriever_type: str = "similarity"
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    query: str = Field(min_length=1)
+    retriever_type: Literal["similarity", "multiquery", "contextual"] = "similarity"
+
 
 class QueryResponse(BaseModel):
     answer: str

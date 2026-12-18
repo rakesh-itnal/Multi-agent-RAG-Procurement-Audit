@@ -192,8 +192,8 @@ The System Status tab (and `GET /api/status`) shows which mode is running.
 
 ```bash
 # 1. Get the code (or download the ZIP from GitHub and unzip it)
-git clone https://github.com/mayank953/meridian-ai-learner.git
-cd meridian-ai-learner
+git clone https://github.com/rakesh-itnal/Multi-agent-RAG-Procurement-Audit.git
+cd Multi-agent-RAG-Procurement-Audit
 
 # 2. Make a private Python environment and install the packages
 python3.12 -m venv .venv
@@ -247,8 +247,9 @@ Works in local mode with just your Gemini key (in cloud mode, see [DEPLOY.md](DE
 pytest backend/tests
 ```
 
-Expected: `17 passed`. These tests need no accounts and no internet: they include a full
-local run (PDF → Chroma → answer) and an agent run through the middleware, with fake AI models.
+The tests are designed to run without Google Cloud credentials or live model calls. They include a local
+PDF → Chroma → answer flow and an agent run through middleware using fake models. Pytest prints the
+current number of passed tests when the suite completes.
 
 ### Run it in Docker (optional)
 
