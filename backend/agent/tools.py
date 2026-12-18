@@ -231,6 +231,55 @@ Respond with JSON only."""
     }
 
 
+@tool
+def validate_fx_hedge(currency_pair: str, rate_used: float) -> str:
+    """Checks if the FX rate used matches the current market rate, with a 5% variance threshold."""
+
+    base, quote = None, None
+    # Parse currency pair like "EUR_INR" or "USD_INR"
+    parts = currency_pair.upper().replace("/", "_").replace("-", "_").split("_")
+    if len(parts) == 2:
+        base, quote = parts[0], parts[1]
+
+    market_rate = None
+    source = "live market"
+
+    # --- Attempt 1: Live rate from Frankfurter API ---
+    if base and quote:
+        try:
+            url = f"https://api.frankfurter.dev/v1/latest?base={base}&symbols={quote}"
+            resp = requests.get(url, timeout=10)
+            if resp.status_code == 200:
+                data = resp.json()
+                market_rate = data.get("rates", {}).get(quote)
+        except Exception:
+            pass  # Fall through to LLM fallback
+
+    # --- Attempt 2: LLM fallback for rate estimation ---
+    if market_rate is None:
+        prompt = f"""What is the approximate current exchange rate for {currency_pair.replace('_', '/')}?
+Respond with ONLY a single number (the rate). For example, if 1 EUR = 91.5 INR, respond: 91.5"""
+        llm_result = _ask_llm(prompt)
+        source = "LLM-estimated"  # the live API failed, so say so in the result
+        try:
+            market_rate = float(llm_result.strip())
+        except ValueError:
+            return f"FX WARNING: Unable to determine market rate for '{currency_pair}'. Manual Treasury review required. (API and LLM both unavailable)"
+
+    # --- Calculate variance ---
+    variance = abs(rate_used - market_rate) / market_rate
+
+    if variance > 0.05:
+        return (
+            f"FX ALERT: Rate used ({rate_used}) vs {source} rate ({market_rate:.4f}) — "
+            f"Variance {variance:.2%} EXCEEDS 5% limit. Audit required before payment release."
+        )
+    return (
+        f"FX SUCCESS: Rate used ({rate_used}) vs {source} rate ({market_rate:.4f}) — "
+        f"Variance {variance:.2%} is within acceptable 5% hedge band."
+    )
+
+
 # --- Agent 3 Tools: Financial Control ---
 
 @tool
