@@ -108,3 +108,93 @@ def test_tax_tool_rejects_nonpositive_transaction_amount():
 
     assert result["status"] == "manual_review_required"
     assert "positive finite number" in result["error"]
+
+
+class FakeFxResponse:
+    def __init__(self, rate):
+        self.rate = rate
+
+    def raise_for_status(self):
+        return None
+
+    def json(self):
+        return {"rates": {"INR": self.rate}}
+
+
+def test_fx_tool_requires_manual_review_when_live_rate_api_is_unavailable(monkeypatch):
+    def fail_request(*args, **kwargs):
+        raise tools.requests.ConnectionError("offline")
+
+    monkeypatch.setattr(tools.requests, "get", fail_request)
+    monkeypatch.setattr(
+        tools,
+        "_ask_llm",
+        lambda prompt: pytest.fail("FX fallback must not use a model-generated exchange rate"),
+    )
+
+    result = tools.validate_fx_hedge.invoke(
+        {"currency_pair": "EUR_INR", "rate_used": 90.0}
+    )
+
+    assert result.startswith("FX WARNING:")
+    assert "No model-generated substitute was used" in result
+
+
+def test_fx_tool_uses_live_rate_for_within_band_success(monkeypatch):
+    monkeypatch.setattr(
+        tools.requests,
+        "get",
+        lambda *args, **kwargs: FakeFxResponse(90.0),
+    )
+
+    result = tools.validate_fx_hedge.invoke(
+        {"currency_pair": "EUR_INR", "rate_used": 92.0}
+    )
+
+    assert result.startswith("FX SUCCESS:")
+    assert "live market rate" in result
+
+
+def test_fx_tool_flags_rate_outside_hedge_band(monkeypatch):
+    monkeypatch.setattr(
+        tools.requests,
+        "get",
+        lambda *args, **kwargs: FakeFxResponse(90.0),
+    )
+
+    result = tools.validate_fx_hedge.invoke(
+        {"currency_pair": "EUR_INR", "rate_used": 100.0}
+    )
+
+    assert result.startswith("FX ALERT:")
+    assert "exceeds the 5% hedge band" in result
+
+
+def test_fx_tool_rejects_invalid_currency_pair_without_network_call(monkeypatch):
+    monkeypatch.setattr(
+        tools.requests,
+        "get",
+        lambda *args, **kwargs: pytest.fail("Invalid currency pairs must not make a request"),
+    )
+
+    result = tools.validate_fx_hedge.invoke(
+        {"currency_pair": "EURO_INR", "rate_used": 90.0}
+    )
+
+    assert result.startswith("FX WARNING:")
+    assert "invalid" in result
+
+
+def test_fx_tool_rejects_missing_or_invalid_live_rate(monkeypatch):
+    monkeypatch.setattr(
+        tools.requests,
+        "get",
+        lambda *args, **kwargs: FakeFxResponse(None),
+    )
+
+    result = tools.validate_fx_hedge.invoke(
+        {"currency_pair": "EUR_INR", "rate_used": 90.0}
+    )
+
+    assert result.startswith("FX WARNING:")
+    assert "missing or invalid" in result
