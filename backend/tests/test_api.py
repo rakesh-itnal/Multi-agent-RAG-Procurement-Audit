@@ -31,7 +31,7 @@ def test_ask_returns_answer(monkeypatch):
     assert res.json() == {"answer": "answer to: hello"}
 
 
-@pytest.mark.parametrize("query", ["", "   ", "\\t\\n"])
+@pytest.mark.parametrize("query", ["", "   ", "\t\n"])
 def test_ask_rejects_empty_or_whitespace_query(query):
     res = client.post("/api/rag/ask", json={"query": query})
     assert res.status_code == 422
@@ -57,7 +57,7 @@ def test_ask_accepts_supported_retriever_types(monkeypatch, retriever_type):
     assert res.json() == {"answer": f"{retriever_type}: hello"}
 
 
-@pytest.mark.parametrize("request_text", ["", "   ", "\\t\\n"])
+@pytest.mark.parametrize("request_text", ["", "   ", "\t\n"])
 def test_audit_rejects_empty_or_whitespace_request(request_text):
     res = client.post("/api/agent/audit", json={"request_text": request_text})
     assert res.status_code == 422
