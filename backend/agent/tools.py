@@ -1,4 +1,5 @@
 import json
+import math
 import requests
 from langchain_core.tools import tool
 from typing import Dict
@@ -114,113 +115,171 @@ Respond ONLY with the JSON object, no other text."""
 
 # --- Agent 2 Tools: Tax & Treasury ---
 
+def _manual_tax_review(route: str, reason: str) -> Dict:
+    """Return an explicit review state without inventing a tax amount or rate."""
+    return {
+        "status": "manual_review_required",
+        "route": route,
+        "error": reason,
+        "requires_manual_verification": True,
+    }
+
+
 @tool
 def calculate_cross_border_tax(amount: float, origin: str, destination: str) -> Dict:
-    """Calculates VAT/GST and Import Duties for cross-border transactions."""
-    prompt = f"""You are an international tax calculation system. Calculate the applicable 
-taxes for the following cross-border transaction:
+    """Return a clearly labelled tax estimate, or request manual review if it is unreliable."""
+    route = f"{origin}_{destination}"
+    if not math.isfinite(amount) or amount <= 0:
+        return _manual_tax_review(route, "Transaction amount must be a positive finite number.")
 
-- Transaction Amount: {amount:,.2f}
-- Origin Country: {origin}
-- Destination Country: {destination}
+    prompt = f"""You are assisting with a DEMONSTRATION procurement tax estimate, not providing legal or tax advice.
 
-CALCULATE:
-1. The standard VAT/GST rate applicable in the destination country
-2. Any applicable import duties for the product category (use general merchandise rate)
-3. Consider any bilateral trade agreements between origin and destination
-4. The combined effective tax rate
+Transaction amount: {amount:,.2f}
+Origin country code: {origin}
+Destination country code: {destination}
 
-RESPONSE FORMAT (strict JSON):
-{{
-    "tax_rate": <decimal between 0 and 1, e.g. 0.18>,
-    "vat_gst_rate": <decimal>,
-    "import_duty_rate": <decimal>,
-    "tax_amount": <float, amount * tax_rate>,
-    "vat_gst_amount": <float>,
-    "import_duty_amount": <float>,
-    "total_cost": <float, original amount + total tax>,
-    "trade_agreement_notes": "<any relevant trade agreement info>",
-    "route": "{origin}_{destination}"
-}}
+Estimate the destination VAT/GST and import duty only when you have a defensible basis.
+Do not invent tax rates, customs classifications, exemptions, treaty benefits, or current legal rules.
+If the required product classification, customs value, VAT registration status, origin evidence,
+or current tariff information is missing or uncertain, clearly say that manual review is required.
+State the assumptions and uncertainties in trade_agreement_notes.
 
-Use current standard rates based on your training knowledge. Be accurate — these numbers 
-affect financial decisions.
+Return one JSON object with these numeric fields:
+- tax_rate: combined estimated tax rate as a decimal
+- vat_gst_rate: estimated VAT/GST rate as a decimal
+- import_duty_rate: estimated import duty rate as a decimal
+- tax_amount: transaction amount multiplied by tax_rate
+- vat_gst_amount: transaction amount multiplied by vat_gst_rate
+- import_duty_amount: transaction amount multiplied by import_duty_rate
+- total_cost: transaction amount plus tax_amount
+- trade_agreement_notes: string explaining assumptions, missing information and uncertainty
+- route: "{route}"
 
-Respond ONLY with the JSON object, no other text."""
+All rates must be between 0 and 1. All amounts must be non-negative.
+This output is an estimate only and MUST be independently verified against current official sources
+and the transaction's actual tariff classification before any payment or accounting decision.
+Respond with JSON only."""
 
     result = _ask_llm(prompt)
     if result.startswith("LLM_ERROR"):
-        return {"error": result, "route": f"{origin}_{destination}"}
+        return _manual_tax_review(route, "The tax estimation service is unavailable.")
 
     try:
         cleaned = result.strip()
         if cleaned.startswith("```"):
             cleaned = cleaned.split("\n", 1)[1]
-            cleaned = cleaned.rsplit("```", 1)[0]
-            cleaned = cleaned.strip()
+            cleaned = cleaned.rsplit("```", 1)[0].strip()
         data = json.loads(cleaned)
-        # Ensure required keys exist
-        data.setdefault("route", f"{origin}_{destination}")
-        data.setdefault("tax_amount", amount * data.get("tax_rate", 0.15))
-        data.setdefault("rate", data.get("tax_rate", 0.15))
-        return data
-    except (json.JSONDecodeError, KeyError):
-        # Fallback: return a safe dict with the raw response
-        return {
-            "tax_amount": amount * 0.15,
-            "rate": 0.15,
-            "route": f"{origin}_{destination}",
-            "note": "Fallback rate used — LLM response could not be parsed",
-            "raw_response": result,
-        }
+        if not isinstance(data, dict):
+            return _manual_tax_review(route, "The tax estimation response was not a JSON object.")
+    except (json.JSONDecodeError, IndexError):
+        return _manual_tax_review(route, "The tax estimation response was not valid JSON.")
+
+    required_numeric = (
+        "tax_rate",
+        "vat_gst_rate",
+        "import_duty_rate",
+        "tax_amount",
+        "vat_gst_amount",
+        "import_duty_amount",
+        "total_cost",
+    )
+    missing = [key for key in required_numeric if key not in data]
+    if missing:
+        return _manual_tax_review(
+            route,
+            f"The tax estimation response omitted required fields: {', '.join(missing)}.",
+        )
+
+    for key in required_numeric:
+        value = data[key]
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+            return _manual_tax_review(route, f"The tax estimation field '{key}' was not a finite number.")
+        if value < 0:
+            return _manual_tax_review(route, f"The tax estimation field '{key}' was negative.")
+
+    for key in ("tax_rate", "vat_gst_rate", "import_duty_rate"):
+        if data[key] > 1:
+            return _manual_tax_review(route, f"The tax estimation rate '{key}' was outside the range 0 to 1.")
+
+    if not isinstance(data.get("trade_agreement_notes"), str):
+        return _manual_tax_review(route, "The tax estimation response did not include textual assumptions.")
+
+    expected_tax = amount * data["tax_rate"]
+    expected_vat = amount * data["vat_gst_rate"]
+    expected_duty = amount * data["import_duty_rate"]
+    expected_total = amount + data["tax_amount"]
+    calculations = (
+        ("tax_amount", data["tax_amount"], expected_tax),
+        ("vat_gst_amount", data["vat_gst_amount"], expected_vat),
+        ("import_duty_amount", data["import_duty_amount"], expected_duty),
+        ("total_cost", data["total_cost"], expected_total),
+    )
+    for field, actual, expected in calculations:
+        if not math.isclose(actual, expected, rel_tol=1e-3, abs_tol=0.02):
+            return _manual_tax_review(
+                route,
+                f"The tax estimation response contained an inconsistent '{field}' calculation.",
+            )
+
+    return {
+        **data,
+        "rate": data["tax_rate"],
+        "route": route,
+        "status": "estimate_only",
+        "requires_manual_verification": True,
+    }
 
 
 @tool
 def validate_fx_hedge(currency_pair: str, rate_used: float) -> str:
-    """Checks if the FX rate used matches the current market rate, with a 5% variance threshold."""
+    """Compare an invoice rate with a live API rate; never treat an LLM guess as market data."""
+    parts = currency_pair.strip().upper().replace("/", "_").replace("-", "_").split("_")
+    if len(parts) != 2 or any(len(code) != 3 or not code.isalpha() for code in parts):
+        return (
+            f"FX WARNING: Currency pair '{currency_pair}' is invalid. "
+            "Use two three-letter currency codes; manual Treasury review required."
+        )
 
-    base, quote = None, None
-    # Parse currency pair like "EUR_INR" or "USD_INR"
-    parts = currency_pair.upper().replace("/", "_").replace("-", "_").split("_")
-    if len(parts) == 2:
-        base, quote = parts[0], parts[1]
+    if not math.isfinite(rate_used) or rate_used <= 0:
+        return "FX WARNING: The invoice FX rate must be a positive finite number. Manual Treasury review required."
 
-    market_rate = None
-    source = "live market"
+    base, quote = parts
+    try:
+        response = requests.get(
+            f"https://api.frankfurter.dev/v1/latest?base={base}&symbols={quote}",
+            timeout=10,
+        )
+        response.raise_for_status()
+        payload = response.json()
+        market_rate = payload.get("rates", {}).get(quote)
+    except (requests.RequestException, ValueError, TypeError, AttributeError):
+        return (
+            f"FX WARNING: A live market rate for {base}/{quote} could not be retrieved. "
+            "No model-generated substitute was used; manual Treasury review required."
+        )
 
-    # --- Attempt 1: Live rate from Frankfurter API ---
-    if base and quote:
-        try:
-            url = f"https://api.frankfurter.dev/v1/latest?base={base}&symbols={quote}"
-            resp = requests.get(url, timeout=10)
-            if resp.status_code == 200:
-                data = resp.json()
-                market_rate = data.get("rates", {}).get(quote)
-        except Exception:
-            pass  # Fall through to LLM fallback
+    if (
+        isinstance(market_rate, bool)
+        or not isinstance(market_rate, (int, float))
+        or not math.isfinite(market_rate)
+        or market_rate <= 0
+    ):
+        return (
+            f"FX WARNING: The live rate response for {base}/{quote} was missing or invalid. "
+            "Manual Treasury review required."
+        )
 
-    # --- Attempt 2: LLM fallback for rate estimation ---
-    if market_rate is None:
-        prompt = f"""What is the approximate current exchange rate for {currency_pair.replace('_', '/')}?
-Respond with ONLY a single number (the rate). For example, if 1 EUR = 91.5 INR, respond: 91.5"""
-        llm_result = _ask_llm(prompt)
-        source = "LLM-estimated"  # the live API failed, so say so in the result
-        try:
-            market_rate = float(llm_result.strip())
-        except ValueError:
-            return f"FX WARNING: Unable to determine market rate for '{currency_pair}'. Manual Treasury review required. (API and LLM both unavailable)"
-
-    # --- Calculate variance ---
     variance = abs(rate_used - market_rate) / market_rate
-
     if variance > 0.05:
         return (
-            f"FX ALERT: Rate used ({rate_used}) vs {source} rate ({market_rate:.4f}) — "
-            f"Variance {variance:.2%} EXCEEDS 5% limit. Audit required before payment release."
+            f"FX ALERT: Invoice rate ({rate_used}) vs live market rate ({market_rate:.4f}) — "
+            f"variance {variance:.2%} exceeds the 5% hedge band. "
+            "Audit required before payment release."
         )
     return (
-        f"FX SUCCESS: Rate used ({rate_used}) vs {source} rate ({market_rate:.4f}) — "
-        f"Variance {variance:.2%} is within acceptable 5% hedge band."
+        f"FX SUCCESS: Invoice rate ({rate_used}) vs live market rate ({market_rate:.4f}) — "
+        f"variance {variance:.2%} is within the 5% hedge band."
     )
 
 
