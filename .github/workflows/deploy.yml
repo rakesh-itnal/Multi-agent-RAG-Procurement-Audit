@@ -1,9 +1,9 @@
 name: Deploy to GCP Cloud Run
 
+# Manual only (Actions tab -> Run workflow). This creates a Vertex AI Vector Search endpoint, which is
+# billed by the hour even when nobody uses it, so a normal push to main must never start it.
+# The free public site is hosted on Vercel instead: see DEPLOY-VERCEL.md.
 on:
-  push:
-    branches:
-      - main
   workflow_dispatch:
 
 # One deploy at a time: a second run waits instead of racing the first.

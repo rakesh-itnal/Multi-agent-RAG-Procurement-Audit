@@ -51,15 +51,11 @@ fi
 
 ```yaml
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 ```
 
-- Automatically on every push to the `main` branch.
+- Never automatically: it creates a search server that is billed by the hour.
 - By hand: **Actions → Deploy to GCP Cloud Run → Run workflow**.
-
-Pushes to other branches do **not** deploy. Experiment on a branch.
 
 ## 6. The steps
 

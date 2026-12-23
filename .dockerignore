@@ -4,8 +4,10 @@ __pycache__/
 *$py.class
 
 # Environment & credentials (injected via Cloud Run env vars / Secret Manager)
-#.env
-#.env.*
+.env
+.env.*
+!.env.example
+**/.env
 credentials/
 
 # Git

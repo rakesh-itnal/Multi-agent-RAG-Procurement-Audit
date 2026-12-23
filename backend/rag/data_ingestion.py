@@ -9,7 +9,6 @@ Two entry points share the same steps:
 """
 import hashlib
 
-from langchain_community.document_loaders import PyPDFLoader
 from langchain_core.documents import Document
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
@@ -38,6 +37,9 @@ def ingest_pdf(local_path: str, source: str) -> dict:
 
     `source` is saved in each chunk's metadata so answers can be traced back to a file.
     """
+    # Imported here so public mode (rag/stateless.py) does not need this package
+    from langchain_community.document_loaders import PyPDFLoader
+
     try:
         pages = PyPDFLoader(local_path).load()
     except Exception as exc:  # pypdf raises many different error types

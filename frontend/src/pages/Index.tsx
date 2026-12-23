@@ -1,9 +1,13 @@
 import { useState } from "react";
-import { Upload, MessageSquare, ShieldCheck, Monitor } from "lucide-react";
+import { KeyRound, Upload, MessageSquare, ShieldCheck, Monitor } from "lucide-react";
+import ApiKeyDialog from "@/components/ApiKeyDialog";
 import DocumentUploadTab from "@/components/DocumentUploadTab";
 import RagQATab from "@/components/RagQATab";
 import AuditTab from "@/components/AuditTab";
 import SystemStatusTab from "@/components/SystemStatusTab";
+import { Button } from "@/components/ui/button";
+import { useAppMode } from "@/hooks/use-app-mode";
+import { useGeminiKey } from "@/lib/geminiKey";
 
 const TABS = [
   
@@ -18,6 +22,9 @@ type TabId = (typeof TABS)[number]["id"];
 
 const Index = () => {
   const [activeTab, setActiveTab] = useState<TabId>("upload");
+  const [keyDialogOpen, setKeyDialogOpen] = useState(false);
+  const isPublic = useAppMode() === "public";
+  const hasKey = !!useGeminiKey();
 
   return (
     <div className="min-h-screen bg-background flex">
@@ -73,6 +80,15 @@ const Index = () => {
           })}
         </nav>
 
+        {isPublic && (
+          <div className="px-3 pb-3">
+            <Button variant="outline" className="w-full justify-start" onClick={() => setKeyDialogOpen(true)}>
+              <KeyRound /> {hasKey ? "Gemini key added" : "Add Gemini key"}
+            </Button>
+            <ApiKeyDialog open={keyDialogOpen} onOpenChange={setKeyDialogOpen} />
+          </div>
+        )}
+
         {/* Footer */}
         <div className="p-4 border-t border-border/50 mx-3 mb-2">
           <p className="text-[10px] text-muted-foreground/50 text-center tracking-wide">Aldermoor Industries · Hamburg (fictional demo company)</p>
@@ -82,6 +98,14 @@ const Index = () => {
       {/* Main Content */}
       <main className="flex-1 overflow-auto">
         <div className="max-w-6xl mx-auto px-8 py-8">
+          {isPublic && !hasKey && (
+            <div className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-lg border border-primary/30 bg-primary/5 p-4">
+              <p className="text-sm text-foreground">
+                Add your own Gemini API key to start. It is free from Google and stays in this browser.
+              </p>
+              <Button size="sm" onClick={() => setKeyDialogOpen(true)}>Add Gemini key</Button>
+            </div>
+          )}
           {activeTab === "upload" && <DocumentUploadTab />}
           {activeTab === "qa" && <RagQATab />}
           {activeTab === "audit" && <AuditTab />}
