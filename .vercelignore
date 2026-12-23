@@ -1,0 +1,14 @@
+# Never upload private or unneeded files to Vercel
+.env
+.env.*
+credentials/
+.marpa/
+.*/chroma/
+.*/uploads/
+logs/
+docs/
+sample_docs/
+backend/tests/
+backend/try_*.py
+frontend/node_modules/
+frontend/dist/

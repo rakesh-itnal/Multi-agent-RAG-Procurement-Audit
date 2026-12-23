@@ -59,8 +59,8 @@ The backend finds `frontend/dist` and serves it, so **one box = the whole app**.
 Run it yourself:
 
 ```bash
-docker build -t meridian-ai .
-docker run -p 8080:8080 --env-file .env meridian-ai
+docker build -t marpa-ai .
+docker run -p 8080:8080 --env-file .env marpa-ai
 ```
 
 For document Q&A the container also needs Google Cloud sign-in:
@@ -68,7 +68,7 @@ For document Q&A the container also needs Google Cloud sign-in:
 ```bash
 docker run -p 8080:8080 --env-file .env \
   -e GOOGLE_APPLICATION_CREDENTIALS=/creds/service-account.json \
-  -v "$(pwd)/credentials:/creds:ro" meridian-ai
+  -v "$(pwd)/credentials:/creds:ro" marpa-ai
 ```
 
 ## 4. Cloud Run: a pop-up shop
@@ -78,7 +78,7 @@ docker run -p 8080:8080 --env-file .env \
 The workflow deploys with:
 
 ```bash
-gcloud run deploy meridian-ai-cloud-run \
+gcloud run deploy marpa-ai-cloud-run \
   --image <image> --region us-central1 --platform managed \
   --allow-unauthenticated --port 8080 --max-instances 3 \
   --set-env-vars="ENVIRONMENT=production,GCP_PROJECT_ID=...,..." \

@@ -1,5 +1,5 @@
 def main():
-    print("Hello from meridian-ai-learner-main!")
+    print("Hello from marpa-ai!")
 
 
 if __name__ == "__main__":

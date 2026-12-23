@@ -1,10 +1,10 @@
 """All configuration in one place, read from environment variables / .env.
 
-THE LOCAL <-> CLOUD TOGGLE
---------------------------
+THE MODE TOGGLE
+---------------
     APP_MODE=local   (default)  Runs on your laptop with ONLY a Gemini API key.
-                                Vectors  -> Chroma, saved in ./.meridian/chroma
-                                Files    -> ./.meridian/uploads
+                                Vectors  -> Chroma, saved in ./.marpa/chroma
+                                Files    -> ./.marpa/uploads
                                 Embeddings -> Gemini API (API key)
                                 No Google Cloud project, bucket or service account needed.
 
@@ -12,6 +12,10 @@ THE LOCAL <-> CLOUD TOGGLE
                                 Vectors  -> Vertex AI Vector Search
                                 Files    -> Cloud Storage bucket
                                 Embeddings -> Vertex AI (Google Cloud credentials)
+
+    APP_MODE=public             A free public website (Vercel). Visitors bring their own Gemini key.
+                                Vectors, files, keys -> kept in the VISITOR'S browser, nothing on the server
+                                Embeddings -> Gemini API (the visitor's key)
 
 Every module that touches storage asks `settings.is_cloud` instead of guessing,
 so switching mode is one line in .env.
@@ -29,12 +33,12 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 class Settings(BaseSettings):
     # --- App ---
-    app_name: str = "Meridian AI - Procurement Intelligence"
+    app_name: str = "MARPA AI - Procurement Intelligence"
     app_env: str = Field("local", validation_alias="ENVIRONMENT")
     app_version: str = "1.1.0"
 
     # --- The toggle ---
-    app_mode: Literal["local", "cloud"] = Field("local", validation_alias="APP_MODE")
+    app_mode: Literal["local", "cloud", "public"] = Field("local", validation_alias="APP_MODE")
 
     # --- Gemini (used in BOTH modes for the chat model) ---
     GOOGLE_API_KEY: str = Field("", validation_alias="GOOGLE_API_KEY")
@@ -50,8 +54,8 @@ class Settings(BaseSettings):
     embedding_dimensions: int = 768
 
     # --- Local mode storage ---
-    local_data_dir: str = Field(str(PROJECT_ROOT / ".meridian"), validation_alias="LOCAL_DATA_DIR")
-    chroma_collection: str = Field("meridian_docs", validation_alias="CHROMA_COLLECTION")
+    local_data_dir: str = Field(str(PROJECT_ROOT / ".marpa"), validation_alias="LOCAL_DATA_DIR")
+    chroma_collection: str = Field("marpa_docs", validation_alias="CHROMA_COLLECTION")
 
     # --- Cloud mode (GCP) ---
     GCP_PROJECT: str = Field("", validation_alias="GCP_PROJECT_ID")
@@ -80,7 +84,22 @@ class Settings(BaseSettings):
             self.GCS_PREFIX += "/"
         return self
 
+    # --- Browser access ---
+    # Other websites that may call this API. The built app is served from the same address as the
+    # API, so only the Vite dev server (port 3000) needs to be listed.
+    allowed_origins: str = Field(
+        "http://localhost:3000,http://127.0.0.1:3000", validation_alias="ALLOWED_ORIGINS"
+    )
+
     # --- Convenience ---
+    @property
+    def is_public(self) -> bool:
+        return self.app_mode == "public"
+
+    @property
+    def cors_origins(self) -> list[str]:
+        return [o.strip() for o in self.allowed_origins.split(",") if o.strip()]
+
     @property
     def is_cloud(self) -> bool:
         return self.app_mode == "cloud"

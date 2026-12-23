@@ -108,9 +108,9 @@ export default function AuditTab() {
       {/* ── Row 1: Input ────────────────────────────────────── */}
       <Card className="shadow-md">
         <CardHeader>
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-3">
-              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br from-primary/20 to-accent/10 shadow-sm">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-primary/20 to-accent/10 shadow-sm">
                 <ShieldCheck className="h-5 w-5 text-primary" />
               </div>
               <div>
@@ -118,7 +118,7 @@ export default function AuditTab() {
                 <CardDescription>Aldermoor Industries — Risk · Tax & Treasury · IFRS Control · CFO Audit Memorandum</CardDescription>
               </div>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex shrink-0 items-center gap-2">
               <Button
                 variant="ghost"
                 size="sm"
@@ -269,7 +269,7 @@ export default function AuditTab() {
                           {isExpanded && ph.content && (
                             <div className="ml-[42px] mr-2 mb-2 animate-fade-in">
                               <div className="max-h-[220px] overflow-y-auto rounded-lg border bg-background/80 p-4 shadow-inner">
-                                <pre className="whitespace-pre-wrap font-mono text-xs leading-relaxed text-muted-foreground">
+                                <pre className="whitespace-pre-wrap [overflow-wrap:anywhere] font-mono text-xs leading-relaxed text-muted-foreground">
                                   {ph.content}
                                 </pre>
                               </div>
@@ -300,7 +300,7 @@ export default function AuditTab() {
 
         {/* ━━━━ Right: CFO Memo (3 cols) ━━━━ */}
         <div className="lg:col-span-3 flex flex-col">
-          <Card className="flex flex-col flex-1 h-[520px] shadow-md transition-shadow duration-300 hover:shadow-lg overflow-hidden">
+          <Card className="flex flex-col flex-1 min-h-[520px] shadow-md transition-shadow duration-300 hover:shadow-lg overflow-hidden">
             {/* Accent stripe at top */}
             <div className="h-[2px] w-full bg-gradient-to-r from-accent via-primary to-accent opacity-60" />
 
@@ -329,7 +329,7 @@ export default function AuditTab() {
               {memo ? (
                 <div className="relative flex-1 w-full mt-4">
                   <div className="absolute inset-0 rounded-lg border bg-muted/20 p-5 shadow-inner overflow-y-auto animate-slide-in-right">
-                    <pre className="whitespace-pre-wrap font-mono text-[13px] leading-[1.75] text-card-foreground">
+                    <pre className="whitespace-pre-wrap [overflow-wrap:anywhere] font-mono text-[13px] leading-[1.75] text-card-foreground">
                       {memo}
                     </pre>
                   </div>
