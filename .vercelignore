@@ -1,0 +1,12 @@
+# Never upload private or unneeded files to Vercel
+.env
+.env.*
+credentials/
+.meridian/
+logs/
+docs/
+sample_docs/
+backend/tests/
+backend/try_*.py
+frontend/node_modules/
+frontend/dist/

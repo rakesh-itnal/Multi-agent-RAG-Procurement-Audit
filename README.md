@@ -262,6 +262,18 @@ your local vector database and uploads on your disk, so they survive restarting 
 
 ---
 
+## Put it online for free
+
+[DEPLOY-VERCEL.md](DEPLOY-VERCEL.md) hosts the app on Vercel's free plan in **public mode** (`APP_MODE=public`):
+
+- Every visitor uses their **own Gemini API key**, so your key and your quota are never touched.
+- PDFs, vectors and keys stay in the visitor's browser. The server saves nothing.
+
+To try public mode on your computer: run `npm ci && npm run build` in `frontend/`, set `APP_MODE=public` in `.env`, start the
+backend, and open http://localhost:8081.
+
+---
+
 ## Why would you need the cloud?
 
 You do **not** need it to learn or to run every feature: local mode does it all on your laptop.
@@ -389,7 +401,7 @@ Add the following three secrets:
 
 ### Step 4: Trigger the Pipeline
 
-Push your code to the `main` branch (or manually trigger the workflow via the **Actions** tab).
+Push your code to the `main` branch, then start the workflow by hand: **Actions** tab → **Deploy to GCP Cloud Run** → **Run workflow**. (A push alone does not start it, because it creates resources that cost money.)
 
 ```bash
 git add .

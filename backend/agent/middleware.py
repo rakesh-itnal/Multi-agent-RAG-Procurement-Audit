@@ -15,7 +15,8 @@ Built-in middleware used here (from langchain.agents.middleware):
   * ModelRetryMiddleware     - retries Gemini on transient errors (429 / 503) with backoff
   * ToolRetryMiddleware      - retries flaky tools (e.g. the live FX-rate API)
 Custom middleware written here:
-  * log_tool_calls           - one structured log line per tool call: name, args, duration, outcome
+  * log_tool_calls           - one structured log line per tool call: name, duration, outcome
+                               (never the arguments or result: they contain vendor names and amounts)
 """
 import time
 
@@ -37,17 +38,17 @@ from logger import GLOBAL_LOGGER as log
 def log_tool_calls(request, handler):
     """Custom middleware: time every tool call and write it to the audit log."""
     name = request.tool_call["name"]
-    log.info("Tool call started", tool=name, args=request.tool_call.get("args"))
+    log.info("Tool call started", tool=name)
     started = time.perf_counter()
     try:
         result = handler(request)
     except Exception as exc:
-        log.error("Tool call failed", tool=name, error=str(exc),
+        log.error("Tool call failed", tool=name, error_type=type(exc).__name__,
                   duration_ms=round((time.perf_counter() - started) * 1000))
         raise
     log.info("Tool call finished", tool=name,
              duration_ms=round((time.perf_counter() - started) * 1000),
-             preview=str(getattr(result, "content", result))[:200])
+             result_chars=len(str(getattr(result, "content", result))))
     return result
 
 
@@ -61,7 +62,9 @@ def build_agent_middleware() -> list[AgentMiddleware]:
         ModelCallLimitMiddleware(run_limit=settings.agent_max_model_calls, exit_behavior="end"),
         ToolCallLimitMiddleware(run_limit=settings.agent_max_tool_calls, exit_behavior="continue"),
         # 3. Resilience: retry transient failures with exponential backoff
-        ModelRetryMiddleware(max_retries=settings.agent_max_retries, initial_delay=1.0),
+        #    "error": stop the audit when Gemini keeps failing. The default ("continue") would hand the
+        #    error text to the CFO step as if it were a specialist's report.
+        ModelRetryMiddleware(max_retries=settings.agent_max_retries, initial_delay=1.0, on_failure="error"),
         ToolRetryMiddleware(max_retries=settings.agent_max_retries, initial_delay=0.5),
         # 4. Observability: our own middleware
         log_tool_calls,

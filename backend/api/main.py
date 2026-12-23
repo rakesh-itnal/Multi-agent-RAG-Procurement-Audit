@@ -9,6 +9,7 @@ Exposes REST endpoints for:
   1. Running multi-agent procurement audits       (agent/agents.py)
   2. Uploading documents into the vector store       (rag/data_ingestion.py)
      APP_MODE=local -> Chroma on disk, APP_MODE=cloud -> Vertex AI Vector Search
+     APP_MODE=public -> api/public_rag.py instead: nothing is stored on the server
   3. Querying the RAG pipeline                    (rag/retrieval.py)
 In Docker / Cloud Run the same server also serves the built React app.
 """
@@ -21,8 +22,10 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from api.endpoints import agent_router, health_router, rag_router, status_router
+from api.gemini_key import GeminiKeyMiddleware
+from api.public_rag import public_router
 from config.settings import settings
-from exceptions import ConfigurationError, IngestionError
+from exceptions import ConfigurationError, IngestionError, MissingApiKeyError
 from logger import _LOGGER_INSTANCE
 from logger import GLOBAL_LOGGER as log
 
@@ -44,17 +47,25 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],            # Tighten in production
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    # Never "*": with that, any website you visit could read your documents through this API.
+    # Public mode needs none, because the page and the API share one address.
+    allow_origins=[] if settings.is_public else settings.cors_origins,
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type"],
 )
+app.add_middleware(GeminiKeyMiddleware)
+
 
 @app.exception_handler(ConfigurationError)
 async def configuration_error(_: Request, exc: ConfigurationError):
     """A missing setting is not a crash: tell the caller exactly what to set."""
     log.error("Configuration error", error=str(exc))
     return JSONResponse(status_code=503, content={"detail": str(exc)})
+
+
+@app.exception_handler(MissingApiKeyError)
+async def missing_api_key(_: Request, exc: MissingApiKeyError):
+    return JSONResponse(status_code=401, content={"detail": str(exc)})
 
 
 @app.exception_handler(IngestionError)
@@ -67,6 +78,7 @@ app.include_router(health_router)
 app.include_router(status_router)
 app.include_router(agent_router)
 app.include_router(rag_router)
+app.include_router(public_router)
 
 
 # ============================================================
