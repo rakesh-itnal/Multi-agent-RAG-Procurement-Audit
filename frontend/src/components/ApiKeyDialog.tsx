@@ -80,7 +80,7 @@ function KeyForm({ onDone }: { onDone: () => void }) {
         <p className="mb-2 font-semibold text-card-foreground">How your data is handled</p>
         <ul className="list-disc space-y-1.5 pl-4">
           <li>Your key stays in this browser. It is sent with each request, used once, and not saved or logged.</li>
-          <li>Your indexed documents are saved only in this browser. You can delete them under Index Documents.</li>
+          <li>Your indexed documents are saved only in this browser. You can delete them under My Documents.</li>
           <li>Text from your PDFs, questions and purchase requests goes through this site to Google Gemini.</li>
           <li>
             With a free key, Google may use that text to improve its products, and people may review it.

@@ -11,10 +11,10 @@ import { useGeminiKey } from "@/lib/geminiKey";
 
 const TABS = [
   
-  { id: "qa", label: "RAG Q&A", icon: MessageSquare },
-  { id: "audit", label: "Procurement Audit", icon: ShieldCheck },
-  { id: "upload", label: "Index Documents", icon: Upload },
-  { id: "status", label: "System Status", icon: Monitor },
+  { id: "qa", label: "RAG Q&A", shortLabel: "Q&A", icon: MessageSquare },
+  { id: "audit", label: "Procurement Audit", shortLabel: "Audit", icon: ShieldCheck },
+  { id: "upload", label: "Index Documents", shortLabel: "Documents", icon: Upload },
+  { id: "status", label: "System Status", shortLabel: "Status", icon: Monitor },
   
 ] as const;
 
@@ -27,9 +27,21 @@ const Index = () => {
   const hasKey = !!useGeminiKey();
 
   return (
-    <div className="min-h-screen bg-background flex">
+    <div className="min-h-screen bg-background md:flex">
+      {isPublic && <ApiKeyDialog open={keyDialogOpen} onOpenChange={setKeyDialogOpen} />}
+
+      {/* Phone: top bar (the sidebar below is for wider screens) */}
+      <header className="md:hidden sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-border bg-card px-4 py-3">
+        <h1 className="text-base font-bold font-heading text-foreground">Meridian AI</h1>
+        {isPublic && (
+          <Button variant="outline" size="sm" onClick={() => setKeyDialogOpen(true)}>
+            <KeyRound /> {hasKey ? "Key added" : "Add key"}
+          </Button>
+        )}
+      </header>
+
       {/* Sidebar */}
-      <aside className="w-[260px] shrink-0 border-r border-border bg-card/60 backdrop-blur flex flex-col">
+      <aside className="hidden md:flex w-[260px] shrink-0 border-r border-border bg-card/60 backdrop-blur flex-col">
         {/* Logo */}
         <div className="px-5 pt-6 pb-5">
           <div className="flex items-center gap-3">
@@ -85,7 +97,6 @@ const Index = () => {
             <Button variant="outline" className="w-full justify-start" onClick={() => setKeyDialogOpen(true)}>
               <KeyRound /> {hasKey ? "Gemini key added" : "Add Gemini key"}
             </Button>
-            <ApiKeyDialog open={keyDialogOpen} onOpenChange={setKeyDialogOpen} />
           </div>
         )}
 
@@ -96,8 +107,8 @@ const Index = () => {
       </aside>
 
       {/* Main Content */}
-      <main className="flex-1 overflow-auto">
-        <div className="max-w-6xl mx-auto px-8 py-8">
+      <main className="flex-1 min-w-0 md:overflow-auto pb-20 md:pb-0">
+        <div className="max-w-6xl mx-auto px-4 py-5 md:px-8 md:py-8">
           {isPublic && !hasKey && (
             <div className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-lg border border-primary/30 bg-primary/5 p-4">
               <p className="text-sm text-foreground">
@@ -112,6 +123,25 @@ const Index = () => {
           {activeTab === "status" && <SystemStatusTab />}
         </div>
       </main>
+
+      {/* Phone: bottom tabs */}
+      <nav
+        aria-label="Pages"
+        className="md:hidden fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-border bg-card pb-[env(safe-area-inset-bottom)]"
+      >
+        {TABS.map(({ id, shortLabel, icon: Icon }) => (
+          <button
+            key={id}
+            onClick={() => setActiveTab(id)}
+            aria-current={activeTab === id ? "page" : undefined}
+            className={`flex min-h-14 flex-col items-center justify-center gap-1 text-xs font-medium
+              ${activeTab === id ? "text-primary" : "text-muted-foreground"}`}
+          >
+            <Icon className="h-5 w-5" />
+            {shortLabel}
+          </button>
+        ))}
+      </nav>
     </div>
   );
 };

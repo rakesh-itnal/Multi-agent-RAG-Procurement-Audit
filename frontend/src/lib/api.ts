@@ -43,7 +43,7 @@ const MAX_PDF_BYTES = 4 * 1024 * 1024; // the host refuses larger requests
 
 /** A request with the visitor's key. The key goes in a header: URLs end up in logs and history. */
 function requestWithKey<T>(path: string, options: RequestInit, key = getGeminiKey()): Promise<T> {
-  if (!key) throw new ApiError("Add your own Gemini API key first (the key button in the sidebar).", 401);
+  if (!key) throw new ApiError("Add your own Gemini API key first.", 401);
   return request<T>(path, { ...options, headers: { ...options.headers, "X-Gemini-Api-Key": key } });
 }
 
@@ -85,7 +85,7 @@ async function indexInBrowser(file: File): Promise<UploadResponse> {
 
 async function askInBrowser(query: string, retrieverType: string) {
   const docs = await listDocuments();
-  if (docs.length === 0) throw new Error("Add a document first, under Index Documents.");
+  if (docs.length === 0) throw new Error("Add a document first, on the documents page.");
   const search = await requestWithKey<{ vectors: number[][]; chunks_per_vector: number }>(
     "/api/public/search-vectors", jsonBody({ query, retriever_type: retrieverType }),
   );

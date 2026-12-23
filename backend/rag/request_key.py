@@ -18,7 +18,7 @@ def current_request_key() -> str:
     """The visitor's key. Raises instead of falling back to a server key: the visitor always pays."""
     key = _request_key.get()
     if not key:
-        raise MissingApiKeyError("Add your own Gemini API key first (the key button in the sidebar).")
+        raise MissingApiKeyError("Add your own Gemini API key first.")
     return key
 
 
