@@ -51,15 +51,18 @@ def _similarity(question: str, k: int = 3) -> list[Document]:
     return get_vector_store().similarity_search(question, k=k)
 
 
-def _multiquery(question: str) -> list[Document]:
-    """Gemini rewrites the question 3 ways; we search with all 4 and merge the results."""
+def with_rewrites(question: str) -> list[str]:
+    """The question plus (up to) 3 alternative phrasings written by Gemini."""
     rewriter = get_llm().with_structured_output(AlternativeQuestions)
     rewrites = rewriter.invoke(f"Write 3 alternative phrasings of this question: {question}")
-    queries = [question, *rewrites.questions]
-    log.info("MultiQuery rewrites", queries=queries)
+    log.info("MultiQuery rewrites", count=len(rewrites.questions))
+    return [question, *rewrites.questions[:3]]
 
+
+def _multiquery(question: str) -> list[Document]:
+    """Gemini rewrites the question 3 ways; we search with all 4 and merge the results."""
     seen, merged = set(), []
-    for query in queries:
+    for query in with_rewrites(question):
         for doc in _similarity(query):
             if doc.page_content not in seen:  # drop duplicates found by several queries
                 seen.add(doc.page_content)
@@ -67,9 +70,8 @@ def _multiquery(question: str) -> list[Document]:
     return merged
 
 
-def _contextual(question: str) -> list[Document]:
-    """Fetch 10 chunks, then Gemini trims each one to the relevant sentences (drops the rest)."""
-    docs = _similarity(question, k=10)
+def compress(question: str, docs: list[Document]) -> list[Document]:
+    """Gemini trims each chunk to the relevant sentences and drops the irrelevant ones."""
     extractor = EXTRACT_PROMPT | get_llm() | StrOutputParser()
     extracts = extractor.batch([{"question": question, "context": d.page_content} for d in docs])
     return [
@@ -77,6 +79,11 @@ def _contextual(question: str) -> list[Document]:
         for doc, text in zip(docs, extracts)
         if text.strip() and "NO_OUTPUT" not in text
     ]
+
+
+def _contextual(question: str) -> list[Document]:
+    """Fetch 10 chunks, then keep only their relevant sentences."""
+    return compress(question, _similarity(question, k=10))
 
 
 STRATEGIES = {"similarity": _similarity, "multiquery": _multiquery, "contextual": _contextual}
@@ -109,7 +116,8 @@ def build_rag_chain(retriever_type: str = "similarity"):
 
 def ask_question(query: str, retriever_type: str = "similarity") -> str:
     """Answer a question using the documents stored in the vector store."""
-    log.info("RAG query received", query=query, retriever_type=retriever_type)
+    # Log sizes, not text: questions and answers can quote confidential documents
+    log.info("RAG query received", query_chars=len(query), retriever_type=retriever_type)
     answer = build_rag_chain(retriever_type).invoke(query)
-    log.info("RAG answer generated", answer=answer)
+    log.info("RAG answer generated", answer_chars=len(answer))
     return answer

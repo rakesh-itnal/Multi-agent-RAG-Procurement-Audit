@@ -13,8 +13,8 @@ APP_MODE=cloud   # Google Cloud: Vertex AI Vector Search + Cloud Storage
 |---|---|---|---|
 | Read the toggle | `backend/config/settings.py` | `settings.is_cloud == False` | `True` |
 | Embeddings | `backend/rag/embeddings.py` | `gemini-embedding-001` (API key) | `text-embedding-005` (Vertex AI) |
-| Vector database | `backend/rag/vector_store.py` | Chroma in `.meridian/chroma` | Vertex AI Vector Search |
-| Original PDFs | `backend/rag/document_store.py` | `.meridian/uploads/` | `gs://<bucket>/<prefix>` |
+| Vector database | `backend/rag/vector_store.py` | Chroma in `.marpa/chroma` | Vertex AI Vector Search |
+| Original PDFs | `backend/rag/document_store.py` | `.marpa/uploads/` | `gs://<bucket>/<prefix>` |
 | Log upload | `backend/logger/custom_logger.py` | skipped | copied to the bucket on shutdown |
 
 **Why this design?** Every place that needs storage asks *one* question (`settings.is_cloud`)

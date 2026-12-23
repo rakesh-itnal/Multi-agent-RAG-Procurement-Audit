@@ -13,6 +13,7 @@ import {
   Trash2,
   Database,
 } from "lucide-react";
+import BrowserDocuments from "@/components/BrowserDocuments";
 import { uploadDocument, triggerStoreIngestion, getSystemStatus, type SystemStatus } from "@/lib/api";
 
 function formatBytes(bytes: number) {
@@ -33,6 +34,13 @@ interface StagedFile {
   status: FileStatus;
 }
 
+const SAMPLE_PDFS = [
+  "aldermoor_accounting_policy_ifrs.pdf",
+  "aldermoor_annual_report_fy2024.pdf",
+  "aldermoor_procurement_policy.pdf",
+  "eu_tariff_schedule_excerpt.pdf",
+];
+
 type IngestionTab = "local" | "cloud";
 
 export default function DocumentUploadTab() {
@@ -48,12 +56,14 @@ export default function DocumentUploadTab() {
     getSystemStatus().then(setStatus).catch(() => setStatus(null));
   }, []);
   const isCloud = status?.mode === "cloud";
+  const isPublic = status?.mode === "public";
+  const [sampleError, setSampleError] = useState<string | null>(null);
 
   const isAnyUploading = stagedFiles.some((f) => f.status.state === "uploading");
   const hasIdle = stagedFiles.some((f) => f.status.state === "idle");
   const allDone = stagedFiles.length > 0 && stagedFiles.every((f) => f.status.state !== "idle" && f.status.state !== "uploading");
 
-  const addFiles = useCallback((incoming: FileList | null) => {
+  const addFiles = useCallback((incoming: FileList | File[] | null) => {
     if (!incoming) return;
     const pdfs = Array.from(incoming).filter((f) => f.name.toLowerCase().endsWith(".pdf"));
     setStagedFiles((prev) => {
@@ -64,6 +74,19 @@ export default function DocumentUploadTab() {
       return [...prev, ...fresh];
     });
   }, []);
+
+  const addSamples = async () => {
+    setSampleError(null);
+    try {
+      addFiles(await Promise.all(SAMPLE_PDFS.map(async (name) => {
+        const res = await fetch(`/samples/${name}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return new File([await res.blob()], name, { type: "application/pdf" });
+      })));
+    } catch {
+      setSampleError("The sample documents could not be loaded. Please try again.");
+    }
+  };
 
   const removeFile = (name: string) =>
     setStagedFiles((prev) => prev.filter((f) => f.file.name !== name));
@@ -157,7 +180,7 @@ export default function DocumentUploadTab() {
             }`}
           >
             <Database className="w-4 h-4" />
-            {isCloud ? "Cloud Storage" : "Stored Documents"}
+            {isCloud ? "Cloud Storage" : isPublic ? "My Documents" : "Stored Documents"}
           </button>
         </div>
       </div>
@@ -189,10 +212,20 @@ export default function DocumentUploadTab() {
                     </div>
                     <div>
                       <p className="text-base font-semibold text-card-foreground">Choose files or drag and drop</p>
-                      <p className="text-sm text-muted-foreground mt-1">PDF documents only · Up to 50MB per file</p>
+                      <p className="text-sm text-muted-foreground mt-1">{isPublic ? "PDF documents only, up to 4 MB per file" : "PDF documents only · Up to 50MB per file"}</p>
                     </div>
                   </div>
                 </div>
+
+                {isPublic && (
+                  <div className="mt-4 text-sm text-muted-foreground">
+                    No PDF at hand?{" "}
+                    <button onClick={addSamples} className="font-medium text-primary hover:underline">
+                      Use the four sample documents
+                    </button>
+                    {sampleError && <p role="alert" className="mt-1 text-danger">{sampleError}</p>}
+                  </div>
+                )}
 
                 {/* Staged file list */}
                 {stagedFiles.length > 0 && (
@@ -298,6 +331,8 @@ export default function DocumentUploadTab() {
               </div>
             </div>
           </div>
+        ) : isPublic ? (
+          <BrowserDocuments />
         ) : (
           <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
             <div className="rounded-xl border border-border bg-card shadow-sm overflow-hidden">

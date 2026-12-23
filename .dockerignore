@@ -4,8 +4,10 @@ __pycache__/
 *$py.class
 
 # Environment & credentials (injected via Cloud Run env vars / Secret Manager)
-#.env
-#.env.*
+.env
+.env.*
+!.env.example
+**/.env
 credentials/
 
 # Git
@@ -23,7 +25,9 @@ credentials/
 README.md
 logs/
 *.log
-.meridian/
+.marpa/
+.*/chroma/
+.*/uploads/
 
 # Node (frontend build happens inside Docker)
 frontend/node_modules/

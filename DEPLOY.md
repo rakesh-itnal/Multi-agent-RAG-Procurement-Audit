@@ -1,4 +1,4 @@
-# Putting Meridian AI on Google Cloud
+# Putting MARPA AI on Google Cloud
 
 This page explains how to run the app on the internet and use document Q&A. It is written step by step. If a word is new, a short explanation follows it.
 
@@ -66,7 +66,7 @@ A **project** holds all your cloud things and your bill.
 
 1. Open https://console.cloud.google.com/.
 2. Click the project name at the top → **New project**.
-3. Pick a name. Write down the **Project ID** shown underneath (for example `meridian-ai-123456`). You will use the ID, not the name.
+3. Pick a name. Write down the **Project ID** shown underneath (for example `marpa-ai-123456`). You will use the ID, not the name.
 
 ### Step 4 · Link billing and set a budget alert
 
@@ -127,7 +127,7 @@ In your fork: **Settings → Secrets and variables → Actions → New repositor
 
 ### Step 9 · Run the workflow
 
-**Actions → Deploy to GCP Cloud Run → Run workflow.** (It also starts by itself whenever you push to `main`.)
+**Actions → Deploy to GCP Cloud Run → Run workflow.** (It never starts by itself, because it creates resources that cost money.)
 
 It does these jobs in order:
 
@@ -143,7 +143,7 @@ It does these jobs in order:
 
 Wait for the green tick. If a step fails, open it, read the last lines, and re-run: it is safe to run again.
 
-> **Possible snag (not yet tested on a fresh project):** the build step names the image `gcr.io/…`. Google's old Container Registry is closed, and `gcr.io` names now need a matching Artifact Registry repository. If the build or push fails with "permission denied" or "repository does not exist", create a Docker repository in Artifact Registry (or change `IMAGE_NAME` at the top of `deploy.yml` to `us-central1-docker.pkg.dev/YOUR_PROJECT_ID/meridian/meridian-ai-cloud-run`, after creating that repository).
+> **Possible snag (not yet tested on a fresh project):** the build step names the image `gcr.io/…`. Google's old Container Registry is closed, and `gcr.io` names now need a matching Artifact Registry repository. If the build or push fails with "permission denied" or "repository does not exist", create a Docker repository in Artifact Registry (or change `IMAGE_NAME` at the top of `deploy.yml` to `us-central1-docker.pkg.dev/YOUR_PROJECT_ID/marpa/marpa-ai-cloud-run`, after creating that repository).
 
 ### Step 10 · Collect the values you need
 
@@ -189,8 +189,11 @@ gcloud ai indexes delete INDEX_ID --region=$REGION
 **The web server:**
 
 ```bash
-gcloud run services delete meridian-ai-cloud-run --region=us-central1
+gcloud run services list --region=us-central1
+gcloud run services delete SERVICE_NAME --region=us-central1
 ```
+
+Use the name that the first command shows. New deploys are called `marpa-ai-cloud-run`; one made before the app was renamed has a different name ending in `-ai-cloud-run`. Delete every one you no longer need.
 
 **Everything (safest):** deleting the project removes all of its resources. Google keeps it recoverable for 30 days.
 

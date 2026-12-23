@@ -76,4 +76,4 @@ Find the part that is failing. Each entry: **what you see → why → what to do
 | Build or push of `gcr.io/...` fails (permission or repository missing) | Google's old Container Registry is shut down; `gcr.io` names need an Artifact Registry repository. **Not yet tested on a fresh project** | See the note in [DEPLOY.md](../DEPLOY.md) |
 | "Index creation in progress" never ends | First creation is slow | Re-run; it skips what exists |
 | Run takes 40+ minutes | Normal the first time | Later runs take minutes |
-| Every push to `main` redeploys | By design | Work on a branch; use **Run workflow** manually |
+| A push to `main` does not deploy to Google Cloud | By design, because it costs money | Start it with **Run workflow** |
