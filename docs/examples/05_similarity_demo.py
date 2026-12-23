@@ -31,4 +31,4 @@ for score, text in sorted(scores, reverse=True):
     print(f"{score:5.2f}  {text}")
 
 print("\nThe top result is what RAG would hand to the model as context.")
-print("(Meridian's index uses DOT_PRODUCT_DISTANCE, a close relative of cosine similarity.)")
+print("(MARPA AI's index uses DOT_PRODUCT_DISTANCE, a close relative of cosine similarity.)")

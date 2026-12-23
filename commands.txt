@@ -7,8 +7,8 @@ powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | ie
 
 uv python install 3.12
 
-mkdir meridian-ai
-cd meridian-ai
+mkdir marpa-ai
+cd marpa-ai
 uv init --python 3.12
 
 
@@ -79,8 +79,8 @@ systemctl --user start docker-desktop
 # 2. Select Docker Desktop
 docker context use desktop-linux
 
-# 3. Start your existing container
-docker start meridian
+# 3. Start your existing container (one made before the rename is called meridian)
+docker start marpa
 
 # 4. Check container
 docker ps

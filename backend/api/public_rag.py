@@ -20,7 +20,7 @@ from api.public_schemas import (
     SearchVectorsResponse,
 )
 from config.settings import settings
-from exceptions import MeridianError
+from exceptions import MarpaError
 from rag import stateless
 from rag.embeddings import get_embeddings
 from rag.request_key import current_request_key
@@ -43,7 +43,7 @@ public_router = APIRouter(
 def _run(action: str, function, *args):
     try:
         return function(*args)
-    except MeridianError:
+    except MarpaError:
         raise  # handled in api/main.py
     except Exception as exc:
         raise to_http_error(exc, action) from None

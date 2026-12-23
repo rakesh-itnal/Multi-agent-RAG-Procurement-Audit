@@ -6,6 +6,7 @@
  */
 import { useSyncExternalStore } from "react";
 
+// The app's old name, on purpose: a new one would leave remembered keys behind in the browser
 const STORAGE_KEY = "meridian.geminiApiKey";
 const listeners = new Set<() => void>();
 

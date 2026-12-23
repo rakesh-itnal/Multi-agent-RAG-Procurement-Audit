@@ -15,6 +15,7 @@ concurrency:
 env:
   PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
   REGION: us-central1
+  # The app's old name, on purpose: a new name would create a second service next to the existing one
   SERVICE_NAME: meridian-ai-cloud-run
   IMAGE_NAME: gcr.io/${{ secrets.GCP_PROJECT_ID }}/meridian-ai-cloud-run
   VECTOR_BUCKET: gs://${{ secrets.GCP_PROJECT_ID }}-vector-staging

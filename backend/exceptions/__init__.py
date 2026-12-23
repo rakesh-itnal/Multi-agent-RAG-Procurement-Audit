@@ -6,17 +6,17 @@
 """
 
 
-class MeridianError(Exception):
+class MarpaError(Exception):
     """Base class for every error this app raises on purpose."""
 
 
-class ConfigurationError(MeridianError):
+class ConfigurationError(MarpaError):
     """A required setting is missing or the selected APP_MODE cannot start."""
 
 
-class MissingApiKeyError(MeridianError):
+class MissingApiKeyError(MarpaError):
     """Public mode only: the request came without a usable Gemini API key."""
 
 
-class IngestionError(MeridianError):
+class IngestionError(MarpaError):
     """A document could not be loaded, chunked or indexed."""

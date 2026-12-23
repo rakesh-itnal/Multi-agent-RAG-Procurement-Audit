@@ -2,6 +2,7 @@
 .env
 .env.*
 credentials/
+.marpa/
 .meridian/
 logs/
 docs/

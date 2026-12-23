@@ -32,7 +32,7 @@ from logger import GLOBAL_LOGGER as log
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    log.info("Meridian AI starting", mode=settings.app_mode, llm=settings.llm_model_name)
+    log.info("MARPA AI starting", mode=settings.app_mode, llm=settings.llm_model_name)
     yield  # the app runs here
     # Shutdown (cloud mode only): flush logs to GCS, because Cloud Run's disk disappears
     _LOGGER_INSTANCE.flush_to_gcs()

@@ -1,6 +1,6 @@
 """Where the ORIGINAL PDF files are kept. Which place depends on APP_MODE.
 
-    local  -> a folder on your disk:      .meridian/uploads/
+    local  -> a folder on your disk:      .marpa/uploads/
     cloud  -> a Cloud Storage bucket:     gs://<GCS_BUCKET_NAME>/<GCS_PREFIX>
 
 Two operations are all the app needs:

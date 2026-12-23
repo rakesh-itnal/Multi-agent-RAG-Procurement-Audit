@@ -27,7 +27,7 @@ from agent.agents import ProcurementSupervisor
 from api.errors import to_http_error
 from api.schemas import AuditRequest, AuditResponse, QueryRequest, QueryResponse
 from config.settings import settings
-from exceptions import MeridianError
+from exceptions import MarpaError
 from logger import GLOBAL_LOGGER as log
 from rag import document_store
 from rag.data_ingestion import ingest_pdf, ingest_stored_pdfs
@@ -133,7 +133,7 @@ def run_audit(payload: AuditRequest):
         current_request_key()  # stop here, before building any agent, when no key was sent
     try:
         return AuditResponse(**get_supervisor().run_audit(payload.request_text))
-    except MeridianError:
+    except MarpaError:
         raise  # handled in api/main.py
     except Exception as e:
         raise to_http_error(e, "Audit") from None
@@ -148,7 +148,7 @@ def rag_query(payload: QueryRequest):
     """Ask a question; the answer comes only from the indexed documents."""
     try:
         return QueryResponse(answer=ask_question(payload.query, payload.retriever_type))
-    except MeridianError:
+    except MarpaError:
         raise
     except Exception as e:
         raise to_http_error(e, "RAG query") from None
@@ -192,7 +192,7 @@ async def upload_documents(files: list[UploadFile] = File(...)):
 
             log.info("Successfully ingested chunks", filename=filename, **summary)
             results.append({"filename": filename, "status": "ingested", **summary})
-    except MeridianError:
+    except MarpaError:
         raise
     except Exception as e:
         raise to_http_error(e, "Upload") from None
@@ -216,7 +216,7 @@ def trigger_store_ingestion():
     try:
         totals = ingest_stored_pdfs()
         return {"status": f"Ingestion complete ({settings.app_mode} mode)", **totals}
-    except MeridianError:
+    except MarpaError:
         raise
     except Exception as e:
         raise to_http_error(e, "Stored-document ingestion") from None

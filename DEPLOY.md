@@ -1,4 +1,4 @@
-# Putting Meridian AI on Google Cloud
+# Putting MARPA AI on Google Cloud
 
 This page explains how to run the app on the internet and use document Q&A. It is written step by step. If a word is new, a short explanation follows it.
 
@@ -66,7 +66,7 @@ A **project** holds all your cloud things and your bill.
 
 1. Open https://console.cloud.google.com/.
 2. Click the project name at the top → **New project**.
-3. Pick a name. Write down the **Project ID** shown underneath (for example `meridian-ai-123456`). You will use the ID, not the name.
+3. Pick a name. Write down the **Project ID** shown underneath (for example `marpa-ai-123456`). You will use the ID, not the name.
 
 ### Step 4 · Link billing and set a budget alert
 
@@ -143,7 +143,7 @@ It does these jobs in order:
 
 Wait for the green tick. If a step fails, open it, read the last lines, and re-run: it is safe to run again.
 
-> **Possible snag (not yet tested on a fresh project):** the build step names the image `gcr.io/…`. Google's old Container Registry is closed, and `gcr.io` names now need a matching Artifact Registry repository. If the build or push fails with "permission denied" or "repository does not exist", create a Docker repository in Artifact Registry (or change `IMAGE_NAME` at the top of `deploy.yml` to `us-central1-docker.pkg.dev/YOUR_PROJECT_ID/meridian/meridian-ai-cloud-run`, after creating that repository).
+> **Possible snag (not yet tested on a fresh project):** the build step names the image `gcr.io/…`. Google's old Container Registry is closed, and `gcr.io` names now need a matching Artifact Registry repository. If the build or push fails with "permission denied" or "repository does not exist", create a Docker repository in Artifact Registry (or change `IMAGE_NAME` at the top of `deploy.yml` to `us-central1-docker.pkg.dev/YOUR_PROJECT_ID/marpa/meridian-ai-cloud-run`, after creating that repository).
 
 ### Step 10 · Collect the values you need
 

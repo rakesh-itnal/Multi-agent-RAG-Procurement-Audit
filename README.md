@@ -1,4 +1,4 @@
-# Meridian AI  
+# MARPA AI  
   
 A small web app that does two jobs, using AI: 
  
@@ -181,8 +181,8 @@ api  →  rag, agent  →  config, logger
 |---|---|---|
 | Chat model | Gemini API (API key) | Gemini API (key from Secret Manager) |
 | Embeddings | `gemini-embedding-001` via Gemini API | `text-embedding-005` via Vertex AI |
-| Vector database | **Chroma**, a folder on your disk (`.meridian/chroma`) | **Vertex AI Vector Search** |
-| Uploaded PDFs | `.meridian/uploads/` | Cloud Storage bucket |
+| Vector database | **Chroma**, a folder on your disk (`.marpa/chroma`) | **Vertex AI Vector Search** |
+| Uploaded PDFs | `.marpa/uploads/` | Cloud Storage bucket |
 | Logs | `logs/` folder | `logs/` + copied to the bucket on shutdown |
 | Google Cloud project needed? | **No** | Yes |
 
@@ -192,8 +192,8 @@ The System Status tab (and `GET /api/status`) shows which mode is running.
 
 ```bash
 # 1. Get the code (or download the ZIP from GitHub and unzip it)
-git clone https://github.com/mayank953/meridian-ai-learner.git
-cd meridian-ai-learner
+git clone https://github.com/rakesh-itnal/Multi-agent-RAG-Procurement-Audit.git
+cd Multi-agent-RAG-Procurement-Audit
 
 # 2. Make a private Python environment and install the packages
 python3.12 -m venv .venv
@@ -253,8 +253,8 @@ local run (PDF → Chroma → answer) and an agent run through the middleware, w
 ### Run it in Docker (optional)
 
 ```bash
-docker build -t meridian-ai .
-docker run -p 8080:8080 --env-file .env -v "$(pwd)/.meridian:/app/.meridian" meridian-ai
+docker build -t marpa-ai .
+docker run -p 8080:8080 --env-file .env -v "$(pwd)/.marpa:/app/.marpa" marpa-ai
 ```
 
 Then open http://localhost:8080. The box does not contain your `.env`, so you pass it in. The `-v` part keeps
@@ -298,7 +298,7 @@ If you are moving this codebase to an entirely new GCP project where nothing has
 ### Step 1: Create the Project and Enable Billing
 
 1. Go to the [Google Cloud Console](https://console.cloud.google.com/).
-2. Create a new project (e.g., `meridian-ai-prod`).
+2. Create a new project (e.g., `marpa-ai-prod`).
 3. Link an active Billing Account to the project.
 
 > [!IMPORTANT]
@@ -312,7 +312,7 @@ Open Google Cloud Shell (or your local terminal authenticated to your account) a
 
 ```bash
 # Set your active project
-export PROJECT_ID="meridian-ai-prod"
+export PROJECT_ID="marpa-ai-prod"
 gcloud config set project $PROJECT_ID
 
 # Create the GitHub Deployer service account
@@ -395,7 +395,7 @@ Add the following three secrets:
 
 | Secret Name | Value |
 |---|---|
-| `GCP_PROJECT_ID` | Your new project ID (e.g., `meridian-ai-prod`) |
+| `GCP_PROJECT_ID` | Your new project ID (e.g., `marpa-ai-prod`) |
 | `GCP_CREDENTIALS_JSON` | The entire contents of `github-deployer-key.json` |
 | `GOOGLE_API_KEY` | Your Gemini API key from [AI Studio](https://aistudio.google.com/apikey) (starts with `AI`, 39 characters) |
 
@@ -437,7 +437,7 @@ Settings live in `.env` (copy `.env.example`). `.env` is never uploaded to Git.
 | `VERTEX_LLM_MODEL_NAME` | Chat model, default `gemini-3.8-flash` | Optional |
 | `LLM_TEMPERATURE` | `0` = most repeatable answers | Optional |
 | `LOCAL_EMBEDDING_MODEL_NAME` | Default `gemini-embedding-001` | Optional, local |
-| `LOCAL_DATA_DIR` | Where Chroma and uploads live, default `.meridian/` | Optional, local |
+| `LOCAL_DATA_DIR` | Where Chroma and uploads live, default `.marpa/` | Optional, local |
 | `AGENT_MAX_MODEL_CALLS` / `AGENT_MAX_TOOL_CALLS` / `AGENT_MAX_RETRIES` | Middleware limits, defaults 8 / 6 / 2 | Optional |
 | `GCP_PROJECT_ID` | Your Google Cloud project | Cloud |
 | `GCP_REGION` | Where it runs, e.g. `us-central1` | Cloud |
@@ -461,7 +461,7 @@ Settings live in `.env` (copy `.env.example`). `.env` is never uploaded to Git.
 | `ModuleNotFoundError` for other packages | Activate the environment (`source .venv/bin/activate`) and run `pip install -r requirements.txt` |
 | `503` with "APP_MODE=cloud but these settings are empty" | Fill in the listed settings, or set `APP_MODE=local` |
 | `503` with "GOOGLE_API_KEY is empty" | Add your Gemini key to `.env` and restart |
-| Old answers after changing documents | Local mode: delete the `.meridian/` folder and upload again |
+| Old answers after changing documents | Local mode: delete the `.marpa/` folder and upload again |
 | `403` from Google Cloud | Your login or key lacks permission, or the wrong account is used; see [DEPLOY.md](DEPLOY.md) |
 | "model not found" | Change `VERTEX_LLM_MODEL_NAME` to a current model |
 | Port already in use | Stop the other program, or use `--port 8081` |

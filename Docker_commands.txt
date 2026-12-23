@@ -1,14 +1,14 @@
 clone the repo of my project fromt he git hub
 # then add your GOOGLE_API_KEY, no quote marks
-docker build -t meridian-ai .
-docker images meridian-ai
+docker build -t marpa-ai .
+docker images marpa-ai
 
 
 
-docker run -d --name meridian -p 8081:8080 --env-file .env meridian-ai
+docker run -d --name marpa -p 8081:8080 --env-file .env marpa-ai
 docker ps   # verify the container
-docker logs meridian
+docker logs marpa
 curl http://localhost:8081/api/health
 
-#Stop and remove only the incorrectly configured Meridian container
-docker rm -f meridian
+#Stop and remove only the incorrectly configured MARPA AI container
+docker rm -f marpa

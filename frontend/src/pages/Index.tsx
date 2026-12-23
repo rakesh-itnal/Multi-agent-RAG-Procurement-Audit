@@ -32,7 +32,7 @@ const Index = () => {
 
       {/* Phone: top bar (the sidebar below is for wider screens) */}
       <header className="md:hidden sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-border bg-card px-4 py-3">
-        <h1 className="text-base font-bold font-heading text-foreground">Meridian AI</h1>
+        <h1 className="text-base font-bold font-heading text-foreground">MARPA AI</h1>
         {isPublic && (
           <Button variant="outline" size="sm" onClick={() => setKeyDialogOpen(true)}>
             <KeyRound /> {hasKey ? "Key added" : "Add key"}
@@ -50,7 +50,7 @@ const Index = () => {
             </div>
             <div>
               <h1 className="text-sm font-bold font-heading text-foreground tracking-tight leading-tight">
-                Meridian AI
+                MARPA AI
               </h1>
               <p className="text-[10px] text-muted-foreground leading-tight">
                 Procurement Intelligence

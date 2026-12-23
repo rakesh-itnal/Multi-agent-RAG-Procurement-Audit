@@ -5,6 +5,7 @@
  * browser only, and never sit on a server next to somebody else's documents.
  */
 
+// The app's old name, on purpose: a new one would orphan documents visitors already saved
 const DB_NAME = "meridian-documents";
 const STORE = "documents";
 // Raise this when the embedding model changes: old and new vectors cannot be compared.

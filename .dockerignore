@@ -25,6 +25,7 @@ credentials/
 README.md
 logs/
 *.log
+.marpa/
 .meridian/
 
 # Node (frontend build happens inside Docker)

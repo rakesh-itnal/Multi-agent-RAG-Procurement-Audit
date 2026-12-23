@@ -8,7 +8,7 @@ How the whole app fits together, in simple terms. No code yet.
 
 Imagine a restaurant. This is the picture to keep in your head for the whole project.
 
-| In the restaurant | In Meridian AI | Code |
+| In the restaurant | In MARPA AI | Code |
 |---|---|---|
 | **Dining room**: menu, tables, you | The web page: tabs and buttons | `frontend/` |
 | **Waiter**: takes your order to the kitchen and brings the food back | The web server (API) | `backend/api/` |
