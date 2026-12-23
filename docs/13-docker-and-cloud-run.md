@@ -78,7 +78,7 @@ docker run -p 8080:8080 --env-file .env \
 The workflow deploys with:
 
 ```bash
-gcloud run deploy meridian-ai-cloud-run \
+gcloud run deploy marpa-ai-cloud-run \
   --image <image> --region us-central1 --platform managed \
   --allow-unauthenticated --port 8080 --max-instances 3 \
   --set-env-vars="ENVIRONMENT=production,GCP_PROJECT_ID=...,..." \

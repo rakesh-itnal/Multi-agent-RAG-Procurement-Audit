@@ -6,9 +6,24 @@
  */
 import { useSyncExternalStore } from "react";
 
-// The app's old name, on purpose: a new one would leave remembered keys behind in the browser
-const STORAGE_KEY = "meridian.geminiApiKey";
+const STORAGE_KEY = "marpa.geminiApiKey";
 const listeners = new Set<() => void>();
+
+/** The app has been renamed: move a key saved under its earlier name, so no copy is left behind. */
+export function adoptEarlierKey() {
+  try {
+    for (const storage of [sessionStorage, localStorage]) {
+      for (const name of Object.keys(storage)) {
+        if (name === STORAGE_KEY || !name.endsWith(".geminiApiKey")) continue;
+        if (!storage.getItem(STORAGE_KEY)) storage.setItem(STORAGE_KEY, storage.getItem(name) ?? "");
+        storage.removeItem(name);
+      }
+    }
+  } catch {
+    // Storage is blocked in this browser, so there is nothing to move
+  }
+}
+adoptEarlierKey();
 
 export function getGeminiKey(): string {
   return sessionStorage.getItem(STORAGE_KEY) ?? localStorage.getItem(STORAGE_KEY) ?? "";

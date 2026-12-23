@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { findPassages, normalise, type StoredDocument } from "@/lib/documentStore";
-import { getGeminiKey, isKeyRemembered, saveGeminiKey } from "@/lib/geminiKey";
+import { adoptEarlierKey, getGeminiKey, isKeyRemembered, saveGeminiKey } from "@/lib/geminiKey";
 
 const doc = (name: string, chunks: Array<[string, number[]]>): StoredDocument => ({
   name,
@@ -38,5 +38,30 @@ describe("Gemini key", () => {
     saveGeminiKey("", false);
     expect(getGeminiKey()).toBe("");
     expect(localStorage.length + sessionStorage.length).toBe(0);
+  });
+});
+
+describe("adoptEarlierKey", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+  });
+
+  it("moves a remembered key and leaves no copy or other setting behind", () => {
+    localStorage.setItem("earlier.geminiApiKey", "test-key");
+    localStorage.setItem("theme", "dark");
+    adoptEarlierKey();
+    expect(getGeminiKey()).toBe("test-key");
+    expect(isKeyRemembered()).toBe(true);
+    expect(localStorage.getItem("earlier.geminiApiKey")).toBeNull();
+    expect(localStorage.getItem("theme")).toBe("dark");
+  });
+
+  it("keeps the current key if there is one", () => {
+    saveGeminiKey("current", true);
+    localStorage.setItem("earlier.geminiApiKey", "old");
+    adoptEarlierKey();
+    expect(getGeminiKey()).toBe("current");
+    expect(localStorage.length).toBe(1);
   });
 });

@@ -3,7 +3,8 @@
 .env.*
 credentials/
 .marpa/
-.meridian/
+.*/chroma/
+.*/uploads/
 logs/
 docs/
 sample_docs/

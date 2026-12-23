@@ -26,7 +26,8 @@ README.md
 logs/
 *.log
 .marpa/
-.meridian/
+.*/chroma/
+.*/uploads/
 
 # Node (frontend build happens inside Docker)
 frontend/node_modules/

@@ -31,12 +31,6 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 
-def _default_data_dir() -> str:
-    """.marpa/, or the folder used before the app was renamed if that is the one with data in it."""
-    old, new = PROJECT_ROOT / ".meridian", PROJECT_ROOT / ".marpa"
-    return str(old if old.exists() and not new.exists() else new)
-
-
 class Settings(BaseSettings):
     # --- App ---
     app_name: str = "MARPA AI - Procurement Intelligence"
@@ -60,9 +54,8 @@ class Settings(BaseSettings):
     embedding_dimensions: int = 768
 
     # --- Local mode storage ---
-    local_data_dir: str = Field(default_factory=_default_data_dir, validation_alias="LOCAL_DATA_DIR")
-    # The app's old name, on purpose: databases created before the rename use it
-    chroma_collection: str = Field("meridian_docs", validation_alias="CHROMA_COLLECTION")
+    local_data_dir: str = Field(str(PROJECT_ROOT / ".marpa"), validation_alias="LOCAL_DATA_DIR")
+    chroma_collection: str = Field("marpa_docs", validation_alias="CHROMA_COLLECTION")
 
     # --- Cloud mode (GCP) ---
     GCP_PROJECT: str = Field("", validation_alias="GCP_PROJECT_ID")

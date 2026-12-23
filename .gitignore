@@ -8,7 +8,8 @@ __pycache__/
 
 # Distribution / packaging
 .marpa/
-.meridian/
+.*/chroma/
+.*/uploads/
 node_modules/
 .Python
 build/

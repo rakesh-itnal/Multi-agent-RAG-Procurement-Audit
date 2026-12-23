@@ -13,11 +13,11 @@ uv init --python 3.12
 
 
 
-git clone https://github.com/mayank953/meridian-ai-learner.git ../meridian-reference
-cp ../meridian-reference/requirements.txt .
-cp ../meridian-reference/requirements-dev.txt .
-cp ../meridian-reference/.env.example .
-cp -R ../meridian-reference/sample_docs .
+git clone https://github.com/rakesh-itnal/Multi-agent-RAG-Procurement-Audit.git ../marpa-reference
+cp ../marpa-reference/requirements.txt .
+cp ../marpa-reference/requirements-dev.txt .
+cp ../marpa-reference/.env.example .
+cp -R ../marpa-reference/sample_docs .
 rm main.py
 
 
@@ -46,7 +46,7 @@ touch backend/{api,rag,agent,config,logger,exceptions}/__init__.py
 
 
 
-cp ../meridian-reference/backend/config/settings.py backend/config/settings.py
+cp ../marpa-reference/backend/config/settings.py backend/config/settings.py
 
 
 
@@ -79,7 +79,7 @@ systemctl --user start docker-desktop
 # 2. Select Docker Desktop
 docker context use desktop-linux
 
-# 3. Start your existing container (one made before the rename is called meridian)
+# 3. Start your existing container (if it has another name, docker ps -a shows it)
 docker start marpa
 
 # 4. Check container

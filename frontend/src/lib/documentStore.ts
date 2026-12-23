@@ -5,8 +5,7 @@
  * browser only, and never sit on a server next to somebody else's documents.
  */
 
-// The app's old name, on purpose: a new one would orphan documents visitors already saved
-const DB_NAME = "meridian-documents";
+const DB_NAME = "marpa-documents";
 const STORE = "documents";
 // Raise this when the embedding model changes: old and new vectors cannot be compared.
 const DB_VERSION = 1;
@@ -41,7 +40,46 @@ function openDb(): Promise<IDBDatabase> {
   });
 }
 
+/** Reads another database of this site, or returns null if it is not one of ours. */
+function readEarlierDb(name: string): Promise<StoredDocument[] | null> {
+  return new Promise((resolve) => {
+    const open = indexedDB.open(name);
+    open.onupgradeneeded = () => open.transaction?.abort(); // it is gone already: do not create it again
+    open.onerror = () => resolve(null);
+    open.onsuccess = () => {
+      const db = open.result;
+      const done = (docs: StoredDocument[] | null) => {
+        db.close();
+        resolve(docs);
+      };
+      if (db.objectStoreNames.length !== 1 || !db.objectStoreNames.contains(STORE)) return done(null);
+      const req = db.transaction(STORE).objectStore(STORE).getAll();
+      req.onerror = () => done(null);
+      req.onsuccess = () => done(req.result.every((d) => d.name && d.chunks && d.vectors) ? req.result : null);
+    };
+  });
+}
+
+/** The app has been renamed: move documents saved under its earlier name, then delete the old copy. */
+async function adoptEarlierDocuments() {
+  const names = ((await indexedDB.databases?.()) ?? []).map((db) => db.name ?? "");
+  for (const name of names.filter((n) => n !== DB_NAME && n.endsWith("-documents"))) {
+    const docs = await readEarlierDb(name);
+    if (!docs) continue;
+    const current = new Set(await runNow("readonly", (s) => s.getAllKeys()));
+    for (const doc of docs) if (!current.has(doc.name)) await runNow("readwrite", (s) => s.put(doc));
+    indexedDB.deleteDatabase(name);
+  }
+}
+
+let adopted: Promise<void> | undefined;
+
 async function run<T>(mode: IDBTransactionMode, action: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> {
+  await (adopted ??= adoptEarlierDocuments().catch(() => undefined));
+  return runNow(mode, action);
+}
+
+async function runNow<T>(mode: IDBTransactionMode, action: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> {
   const db = await openDb();
   try {
     return await new Promise<T>((resolve, reject) => {

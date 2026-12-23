@@ -143,7 +143,7 @@ It does these jobs in order:
 
 Wait for the green tick. If a step fails, open it, read the last lines, and re-run: it is safe to run again.
 
-> **Possible snag (not yet tested on a fresh project):** the build step names the image `gcr.io/…`. Google's old Container Registry is closed, and `gcr.io` names now need a matching Artifact Registry repository. If the build or push fails with "permission denied" or "repository does not exist", create a Docker repository in Artifact Registry (or change `IMAGE_NAME` at the top of `deploy.yml` to `us-central1-docker.pkg.dev/YOUR_PROJECT_ID/marpa/meridian-ai-cloud-run`, after creating that repository).
+> **Possible snag (not yet tested on a fresh project):** the build step names the image `gcr.io/…`. Google's old Container Registry is closed, and `gcr.io` names now need a matching Artifact Registry repository. If the build or push fails with "permission denied" or "repository does not exist", create a Docker repository in Artifact Registry (or change `IMAGE_NAME` at the top of `deploy.yml` to `us-central1-docker.pkg.dev/YOUR_PROJECT_ID/marpa/marpa-ai-cloud-run`, after creating that repository).
 
 ### Step 10 · Collect the values you need
 
@@ -189,8 +189,11 @@ gcloud ai indexes delete INDEX_ID --region=$REGION
 **The web server:**
 
 ```bash
-gcloud run services delete meridian-ai-cloud-run --region=us-central1
+gcloud run services list --region=us-central1
+gcloud run services delete SERVICE_NAME --region=us-central1
 ```
+
+Use the name that the first command shows. New deploys are called `marpa-ai-cloud-run`; one made before the app was renamed has a different name ending in `-ai-cloud-run`. Delete every one you no longer need.
 
 **Everything (safest):** deleting the project removes all of its resources. Google keeps it recoverable for 30 days.
 
