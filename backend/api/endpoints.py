@@ -8,6 +8,8 @@
     /api/rag/ingest    - index every PDF already in the document store
                          (local folder or GCS bucket, depending on APP_MODE)
 
+The /api/rag routes are switched off when APP_MODE=public; api/public_rag.py replaces them.
+
 Errors: our own exceptions (exceptions/) are turned into clear HTTP answers in api/main.py,
 so the routes only catch what they can explain better themselves.
 """
@@ -17,33 +19,40 @@ import shutil
 import sys
 import tempfile
 from datetime import datetime, timezone
-from functools import lru_cache
 
-from fastapi import APIRouter, File, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from fastapi.concurrency import run_in_threadpool
 
 from agent.agents import ProcurementSupervisor
+from api.errors import to_http_error
 from api.schemas import AuditRequest, AuditResponse, QueryRequest, QueryResponse
 from config.settings import settings
-from exceptions import MeridianError
+from exceptions import MarpaError
 from logger import GLOBAL_LOGGER as log
 from rag import document_store
 from rag.data_ingestion import ingest_pdf, ingest_stored_pdfs
 from rag.retrieval import ask_question
+from rag.request_key import current_request_key
+
+
+def _not_in_public_mode() -> None:
+    """These routes use ONE document store shared by everybody, so a public site must not offer them."""
+    if settings.is_public:
+        raise HTTPException(status_code=404, detail="Not available on the public site.")
+
 
 health_router = APIRouter(prefix="/api", tags=["Health"])
 status_router = APIRouter(prefix="/api", tags=["Status"])
 agent_router = APIRouter(prefix="/api/agent", tags=["Agent"])
-rag_router = APIRouter(prefix="/api/rag", tags=["RAG"])
+rag_router = APIRouter(prefix="/api/rag", tags=["RAG"], dependencies=[Depends(_not_in_public_mode)])
 
 # In-memory upload tracker (reset on restart)
 _upload_history: list[dict] = []
 _server_start_time = datetime.now(timezone.utc)
 
 
-@lru_cache(maxsize=1)
 def get_supervisor() -> ProcurementSupervisor:
-    """Build the agents on the first audit request, not when the server starts."""
+    """Build the agents for this request. Not cached: they hold the caller's Gemini key."""
     return ProcurementSupervisor()
 
 
@@ -59,6 +68,18 @@ def health():
 @status_router.get("/status")
 def system_status():
     """Return system configuration and health information (makes no calls to Google)."""
+    if settings.is_public:
+        # Strangers get only what the page needs: no paths, versions or resource names
+        return {
+            "mode": settings.app_mode,
+            "backend": {"status": "healthy"},
+            "models": {
+                "embedding": settings.local_embedding_model_name,
+                "llm": settings.llm_model_name,
+                "llm_framework": "Gemini API with the visitor's own key, via LangChain v1",
+            },
+        }
+
     uptime_seconds = int((datetime.now(timezone.utc) - _server_start_time).total_seconds())
     hours, remainder = divmod(uptime_seconds, 3600)
     minutes, seconds = divmod(remainder, 60)
@@ -108,13 +129,14 @@ def system_status():
 @agent_router.post("/audit", response_model=AuditResponse)
 def run_audit(payload: AuditRequest):
     """Run the full multi-agent procurement audit and return all phase results."""
+    if settings.is_public:
+        current_request_key()  # stop here, before building any agent, when no key was sent
     try:
         return AuditResponse(**get_supervisor().run_audit(payload.request_text))
-    except MeridianError:
+    except MarpaError:
         raise  # handled in api/main.py
     except Exception as e:
-        log.exception("Audit failed")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise to_http_error(e, "Audit") from None
 
 
 # ---------------------------------------------------------------------------
@@ -126,11 +148,10 @@ def rag_query(payload: QueryRequest):
     """Ask a question; the answer comes only from the indexed documents."""
     try:
         return QueryResponse(answer=ask_question(payload.query, payload.retriever_type))
-    except MeridianError:
+    except MarpaError:
         raise
     except Exception as e:
-        log.exception("RAG query failed")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise to_http_error(e, "RAG query") from None
 
 
 @rag_router.post("/upload")
@@ -171,11 +192,10 @@ async def upload_documents(files: list[UploadFile] = File(...)):
 
             log.info("Successfully ingested chunks", filename=filename, **summary)
             results.append({"filename": filename, "status": "ingested", **summary})
-    except MeridianError:
+    except MarpaError:
         raise
     except Exception as e:
-        log.exception("Upload failed")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise to_http_error(e, "Upload") from None
     finally:
         shutil.rmtree(tmp_dir, ignore_errors=True)
 
@@ -196,8 +216,7 @@ def trigger_store_ingestion():
     try:
         totals = ingest_stored_pdfs()
         return {"status": f"Ingestion complete ({settings.app_mode} mode)", **totals}
-    except MeridianError:
+    except MarpaError:
         raise
     except Exception as e:
-        log.exception("Stored-document ingestion failed")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise to_http_error(e, "Stored-document ingestion") from None

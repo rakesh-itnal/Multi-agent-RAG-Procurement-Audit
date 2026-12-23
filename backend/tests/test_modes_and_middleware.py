@@ -56,13 +56,13 @@ def test_missing_api_key_gives_503_not_500(monkeypatch):
     from rag import llm
 
     monkeypatch.setattr(settings, "GOOGLE_API_KEY", "")
-    llm.get_llm.cache_clear()
+    llm._server_llm.cache_clear()
     try:
         res = client.post("/api/rag/ask", json={"query": "hi"})
         assert res.status_code == 503
         assert "GOOGLE_API_KEY" in res.json()["detail"]
     finally:
-        llm.get_llm.cache_clear()
+        llm._server_llm.cache_clear()
 
 
 # ---------------------------------------------------------------------------

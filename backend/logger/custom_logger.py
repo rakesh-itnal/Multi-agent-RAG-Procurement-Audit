@@ -21,6 +21,12 @@ def add_severity(logger, method_name, event_dict):
 
 class CustomLogger:
     def __init__(self, log_dir="logs"):
+        # Public mode: log to the console only. No log file to leak, and Vercel's disk is read-only.
+        self._gcs_flushed = False
+        self.log_file_path = None
+        if settings.is_public:
+            return
+
         # Ensure logs directory exists
         self.logs_dir = os.path.join(os.getcwd(), log_dir)
         os.makedirs(self.logs_dir, exist_ok=True)
@@ -30,8 +36,6 @@ class CustomLogger:
         log_file = f"{self._timestamp}.log"
         self.log_file_path = os.path.join(self.logs_dir, log_file)
 
-        self._gcs_flushed = False
-
         # Register atexit to auto-flush logs to GCS on shutdown
         atexit.register(self.flush_to_gcs)
 
@@ -39,18 +43,21 @@ class CustomLogger:
         logger_name = os.path.basename(name)
 
         # Configure logging for console + file (both JSON)
-        file_handler = logging.FileHandler(self.log_file_path)
-        file_handler.setLevel(logging.INFO)
-        file_handler.setFormatter(logging.Formatter("%(message)s"))  # Raw JSON lines
-
         console_handler = logging.StreamHandler()
         console_handler.setLevel(logging.INFO)
         console_handler.setFormatter(logging.Formatter("%(message)s"))
+        handlers = [console_handler]
+
+        if self.log_file_path:
+            file_handler = logging.FileHandler(self.log_file_path)
+            file_handler.setLevel(logging.INFO)
+            file_handler.setFormatter(logging.Formatter("%(message)s"))  # Raw JSON lines
+            handlers.append(file_handler)
 
         logging.basicConfig(
             level=logging.INFO,
             format="%(message)s",  # Structlog will handle JSON rendering
-            handlers=[console_handler, file_handler]
+            handlers=handlers
         )
 
         # Configure structlog for JSON structured logging

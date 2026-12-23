@@ -1,4 +1,4 @@
-"""Structured logging, the same style Meridian uses (structlog -> JSON lines).
+"""Structured logging, the same style MARPA AI uses (structlog -> JSON lines).
 
 Run:    python 02_logging_demo.py
 

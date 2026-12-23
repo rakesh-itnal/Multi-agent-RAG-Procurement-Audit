@@ -83,6 +83,7 @@ export default function SystemStatusTab() {
   }
 
   const s = status!;
+  const isPublic = s.mode === "public";
   const shortId = (id?: string) => id ? id.split("/").pop() : "—";
 
   return (
@@ -90,7 +91,7 @@ export default function SystemStatusTab() {
       <div className="flex items-center justify-between mb-5">
         <div className="flex items-center gap-2.5">
           <span className="w-2.5 h-2.5 rounded-full bg-success shadow-[0_0_6px_hsl(var(--success))]" />
-          <span className="text-sm font-semibold font-heading text-card-foreground">Meridian AI — All systems operational</span>
+          <span className="text-sm font-semibold font-heading text-card-foreground">MARPA AI — All systems operational</span>
         </div>
         <span className="text-[11px] text-muted-foreground">Auto-refreshes every 5s · Last: {lastUpdated}</span>
       </div>
@@ -99,11 +100,22 @@ export default function SystemStatusTab() {
         <StatusSection title="Backend" icon="⚙️">
           <StatusRow label="Mode (APP_MODE)" value={s.mode} tag={s.mode === "cloud" ? "info" : "ok"} />
           <StatusRow label="Status" value={s.backend?.status} tag="ok" />
-          <StatusRow label="Uptime" value={s.backend?.uptime} mono />
-          <StatusRow label="Python" value={s.backend?.python_version} mono />
-          <StatusRow label="Platform" value={s.backend?.platform} />
+          {!isPublic && (
+            <>
+              <StatusRow label="Uptime" value={s.backend?.uptime} mono />
+              <StatusRow label="Python" value={s.backend?.python_version} mono />
+              <StatusRow label="Platform" value={s.backend?.platform} />
+            </>
+          )}
         </StatusSection>
 
+        {isPublic ? (
+          <StatusSection title="Your Data" icon="🔒">
+            <StatusRow label="Gemini key" value="This browser only" />
+            <StatusRow label="Documents and vectors" value="This browser only" />
+          </StatusSection>
+        ) : (
+        <>
         <StatusSection title="Google Cloud Platform" icon="☁️">
           <StatusRow label="Project ID" value={s.gcp?.project_id} mono />
           <StatusRow label="Region" value={s.gcp?.region} mono />
@@ -121,15 +133,20 @@ export default function SystemStatusTab() {
           <StatusRow label="Stream Update" value={s.vector_search?.stream_update ? "Enabled" : "Disabled"} tag={s.vector_search?.stream_update ? "ok" : "warn"} />
         </StatusSection>
 
+        </>
+        )}
+
         <StatusSection title="AI Models" icon="🤖">
           <StatusRow label="Embedding" value={s.models?.embedding} mono />
           <StatusRow label="LLM" value={s.models?.llm} mono />
           <StatusRow label="Framework" value={s.models?.llm_framework} />
         </StatusSection>
 
-        <StatusSection title="Session Stats" icon="📊">
-          <StatusRow label="Uploads (session)" value={String(s.ingestion?.uploads_this_session ?? 0)} tag="info" />
-        </StatusSection>
+        {!isPublic && (
+          <StatusSection title="Session Stats" icon="📊">
+            <StatusRow label="Uploads (session)" value={String(s.ingestion?.uploads_this_session ?? 0)} tag="info" />
+          </StatusSection>
+        )}
       </div>
     </div>
   );

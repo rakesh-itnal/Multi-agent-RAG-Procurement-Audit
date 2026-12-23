@@ -40,7 +40,7 @@ Details in [13](13-docker-and-cloud-run.md).
 What must **not** go into the box: `.env`, `credentials/`, `.git`, logs, `node_modules`. Secrets are never packed into an image anyone could pull.
 
 ## `.github/workflows/deploy.yml`
-The **delivery robot**: when started (by you, or by a push to `main`), GitHub runs these steps on a temporary computer: sign in to Google Cloud → switch on services → create the bucket → create the vector database → store the Gemini key in Secret Manager → build the image → deploy to Cloud Run → make it public. This file **creates the cloud resources and deploys the app**. Terraform is **not** used in this project. Details in [14](14-provisioning-and-github-actions.md).
+The **delivery robot**: when you start it by hand, GitHub runs these steps on a temporary computer: sign in to Google Cloud → switch on services → create the bucket → create the vector database → store the Gemini key in Secret Manager → build the image → deploy to Cloud Run → make it public. This file **creates the cloud resources and deploys the app**. Terraform is **not** used in this project. Details in [14](14-provisioning-and-github-actions.md).
 
 ## `sample_docs/`
 Four made-up PDFs about the fictional Aldermoor Industries:

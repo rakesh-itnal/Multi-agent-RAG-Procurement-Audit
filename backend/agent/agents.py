@@ -64,15 +64,15 @@ class ProcurementSupervisor:
     def run_audit(self, request: str) -> dict:
         log.info("Starting audit phase", phase="1 - Risk & Compliance")
         risk_result = self._invoke_agent(self.risk_agent, request)
-        log.info("Phase complete", phase="Risk & Compliance", result=risk_result)
+        log.info("Phase complete", phase="Risk & Compliance", result_chars=len(risk_result))
 
         log.info("Starting audit phase", phase="2 - Tax & Treasury")
         tax_result = self._invoke_agent(self.tax_agent, request)
-        log.info("Phase complete", phase="Tax & Treasury", result=tax_result)
+        log.info("Phase complete", phase="Tax & Treasury", result_chars=len(tax_result))
 
         log.info("Starting audit phase", phase="3 - Financial Control")
         control_result = self._invoke_agent(self.control_agent, request)
-        log.info("Phase complete", phase="Financial Control", result=control_result)
+        log.info("Phase complete", phase="Financial Control", result_chars=len(control_result))
 
         # Final synthesis by the CFO prompt (a plain LLM call, no tools)
         synthesis_prompt = SYNTHESIS_PROMPT_TEMPLATE.format(
@@ -82,7 +82,7 @@ class ProcurementSupervisor:
         )
         log.info("Starting audit phase", phase="4 - CFO Synthesis")
         cfo_memo = self.llm.invoke(synthesis_prompt).text
-        log.info("CFO Synthesis complete", memo=cfo_memo)
+        log.info("CFO Synthesis complete", memo_chars=len(cfo_memo))
 
         return {
             "risk_result": risk_result,

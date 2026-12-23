@@ -1,0 +1,14 @@
+# Only what public mode (APP_MODE=public, Vercel) needs: no Chroma, no Google Cloud packages.
+# Keep the versions equal to ../requirements.txt, which is used for local and cloud mode.
+fastapi==0.135.1
+python-multipart==0.0.22
+pydantic==2.12.5
+pydantic-settings==2.15.0
+structlog==26.1.0
+requests==2.34.2
+langchain==1.2.11
+langchain-core==1.2.18
+langchain-text-splitters==1.1.1
+langchain-google-genai==4.2.1
+langgraph==1.1.6
+pypdf==6.7.5
