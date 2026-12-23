@@ -1,4 +1,5 @@
 """Smoke tests: the API starts and its routes work WITHOUT Google Cloud (everything external is faked)."""
+import pytest
 from fastapi.testclient import TestClient
 from langchain_core.documents import Document
 
@@ -28,6 +29,38 @@ def test_ask_returns_answer(monkeypatch):
     res = client.post("/api/rag/ask", json={"query": "hello", "retriever_type": "similarity"})
     assert res.status_code == 200
     assert res.json() == {"answer": "answer to: hello"}
+
+
+@pytest.mark.parametrize("query", ["", "   ", "\t\n"])
+def test_ask_rejects_empty_or_whitespace_query(query):
+    res = client.post("/api/rag/ask", json={"query": query})
+    assert res.status_code == 422
+
+
+def test_ask_rejects_unknown_retriever_type():
+    res = client.post("/api/rag/ask", json={"query": "hello", "retriever_type": "unknown"})
+    assert res.status_code == 422
+
+
+@pytest.mark.parametrize("retriever_type", ["similarity", "multiquery", "contextual"])
+def test_ask_accepts_supported_retriever_types(monkeypatch, retriever_type):
+    monkeypatch.setattr(
+        endpoints,
+        "ask_question",
+        lambda query, selected_type: f"{selected_type}: {query}",
+    )
+    res = client.post(
+        "/api/rag/ask",
+        json={"query": "hello", "retriever_type": retriever_type},
+    )
+    assert res.status_code == 200
+    assert res.json() == {"answer": f"{retriever_type}: hello"}
+
+
+@pytest.mark.parametrize("request_text", ["", "   ", "\t\n"])
+def test_audit_rejects_empty_or_whitespace_request(request_text):
+    res = client.post("/api/agent/audit", json={"request_text": request_text})
+    assert res.status_code == 422
 
 
 def test_audit_returns_all_four_sections(monkeypatch):
